@@ -1,0 +1,43 @@
+[graph]
+all-features = false
+
+[advisories]
+ignore = []
+
+[licenses]
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-3-Clause",
+    "ISC",
+    "Unicode-3.0",
+    "Zlib",
+    "CDLA-Permissive-2.0",
+    "AGPL-3.0-or-later",
+]
+confidence-threshold = 0.8
+
+[bans]
+multiple-versions = "allow"
+wildcards = "deny"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = [
+    "https://github.com/suyori-project/sdk-rust",
+    "https://github.com/suyori-project/plugin-identity-oidc",
+    "https://github.com/suyori-project/plugin-library-anilist",
+    "https://github.com/suyori-project/plugin-metadata-anilist",
+    "https://github.com/suyori-project/plugin-metadata-anidb",
+    "https://github.com/suyori-project/plugin-mapping-ids",
+    "https://github.com/suyori-project/plugin-intel-rules",
+    "https://github.com/suyori-project/plugin-indexer-prowlarr",
+    "https://github.com/suyori-project/plugin-indexer-torznab",
+    "https://github.com/suyori-project/plugin-indexer-newznab",
+    "https://github.com/suyori-project/plugin-source-http",
+    "https://github.com/suyori-project/plugin-source-nntp",
+    "https://github.com/suyori-project/plugin-storage-local",
+]

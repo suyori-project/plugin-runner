@@ -1,0 +1,38 @@
+[package]
+name = "suyori-plugin-runner"
+description = "Optional multi-plugin host for running official public Suyori ConnectRPC plugins in one container."
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+license = "AGPL-3.0-or-later"
+repository = "https://github.com/suyori-project/plugin-runner"
+homepage = "https://github.com/suyori-project/docs"
+
+[[bin]]
+name = "suyori-plugin-runner"
+path = "src/main.rs"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_norway = "0.9"
+suyori-contracts = { version = "0.1.0", git = "https://github.com/suyori-project/sdk-rust", rev = "df1619814c5ca4120f066ac4f7e5702a2e80d9fd" }
+suyori-plugin-identity-oidc = { version = "0.1.0", git = "https://github.com/suyori-project/plugin-identity-oidc", rev = "fa039049f79c48f02cc9bd7247eb6f78395a8272" }
+suyori-plugin-indexer-newznab = { version = "0.1.0", git = "https://github.com/suyori-project/plugin-indexer-newznab", rev = "14638e49be30c41b7dc4b6d0d5b3c855ae8502f5" }
+suyori-plugin-indexer-prowlarr = { version = "0.1.0", git = "https://github.com/suyori-project/plugin-indexer-prowlarr", rev = "335857744b0d23ae76d6b3c3bbe5d80d70f40457" }
+suyori-plugin-indexer-torznab = { version = "0.1.0", git = "https://github.com/suyori-project/plugin-indexer-torznab", rev = "197a61b8747f9c6f781635ac76b8a2583e27b2ca" }
+suyori-plugin-intel-rules = { version = "0.1.0", git = "https://github.com/suyori-project/plugin-intel-rules", rev = "4487b661df94da675e2357d4a4af420c32f0efb0" }
+suyori-plugin-library-anilist = { version = "0.1.0", git = "https://github.com/suyori-project/plugin-library-anilist", rev = "4096ba8226f5824d11f268fd5902eb448edb1cbb" }
+suyori-plugin-mapping-ids = { version = "0.1.0", git = "https://github.com/suyori-project/plugin-mapping-ids", rev = "26855d7fb1f50d3b9a2632c8ed3cd79ef468b094" }
+suyori-plugin-metadata-anidb = { version = "0.1.0", git = "https://github.com/suyori-project/plugin-metadata-anidb", rev = "f7e54a3728a8466c448cff2de4ba89637391069b" }
+suyori-plugin-metadata-anilist = { version = "0.1.0", git = "https://github.com/suyori-project/plugin-metadata-anilist", rev = "1e18f945ef3fc590ad6fde624541d375713bac74" }
+suyori-plugin-sdk = { version = "0.1.0", git = "https://github.com/suyori-project/sdk-rust", rev = "df1619814c5ca4120f066ac4f7e5702a2e80d9fd" }
+suyori-plugin-source-http = { version = "0.1.0", git = "https://github.com/suyori-project/plugin-source-http", rev = "e7535765a4e338f841db9afac20f4b90884c5b8d" }
+suyori-plugin-source-nntp = { version = "0.1.0", git = "https://github.com/suyori-project/plugin-source-nntp", rev = "cf90a9ce3f99f42cb6db627431381724f2cac0b3" }
+suyori-plugin-storage-local = { version = "0.1.0", git = "https://github.com/suyori-project/plugin-storage-local", rev = "dc3470e6ff9ccb21375a68cb106aae116dff2a64" }
+thiserror = "2"
+tokio = { version = "1", features = ["macros", "net", "rt-multi-thread", "signal", "sync"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+
+[dev-dependencies]
+tempfile = "3"
