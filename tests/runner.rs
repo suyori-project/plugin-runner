@@ -1,8 +1,10 @@
 use std::net::SocketAddr;
 
+use suyori_plugin_enrichment_aniskip::AniSkipConfig;
 use suyori_plugin_intel_rules::IntelRulesConfig;
 use suyori_plugin_mapping_ids::MappingPluginConfig;
 use suyori_plugin_metadata_anilist::AniListMetadataConfig;
+use suyori_plugin_presence_discord::DiscordPresenceConfig;
 use suyori_plugin_runner::{BoundRunner, MountedPlugin, RunnerConfig};
 use suyori_plugin_sdk::conformance::assert_plugin_conformance_tcp;
 use suyori_plugin_storage_local::LocalStorageConfig;
@@ -70,11 +72,21 @@ async fn runner_hosts_multiple_official_plugins_over_tcp_with_conformance() {
             listen: ephemeral,
             router: suyori_plugin_storage_local::build_router(LocalStorageConfig::new(dir.path())),
         },
+        MountedPlugin {
+            name: "enrichment_aniskip".into(),
+            listen: ephemeral,
+            router: suyori_plugin_enrichment_aniskip::build_router(AniSkipConfig::default()),
+        },
+        MountedPlugin {
+            name: "presence_discord".into(),
+            listen: ephemeral,
+            router: suyori_plugin_presence_discord::build_router(DiscordPresenceConfig::default()),
+        },
     ];
 
     let bound = BoundRunner::bind(mounted).await.expect("bind runner");
     let endpoints = bound.bound_endpoints();
-    assert_eq!(endpoints.len(), 4);
+    assert_eq!(endpoints.len(), 6);
 
     let (tx, rx) = oneshot::channel::<()>();
     let serve_task = tokio::spawn(async move {

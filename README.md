@@ -6,18 +6,12 @@ Each enabled plugin runs its own ConnectRPC listener on a configured address whi
 
 ## Supported Official Plugins
 
-- `identity_oidc`
-- `library_anilist`
-- `metadata_anilist`
-- `metadata_anidb`
-- `mapping_ids`
-- `intel_rules`
-- `indexer_prowlarr`
-- `indexer_torznab`
-- `indexer_newznab`
-- `source_http`
-- `source_nntp`
-- `storage_local`
+- Identity: `identity_oidc`
+- Libraries: `library_anilist`, `library_simkl`, `library_trakt`, `library_mal`
+- Metadata & Mapping: `metadata_anilist`, `metadata_anidb`, `metadata_tmdb`, `metadata_tvdb`, `mapping_ids`
+- Indexers & Intelligence: `indexer_prowlarr`, `indexer_torznab`, `indexer_newznab`, `intel_rules`
+- Sources & Storage: `source_http`, `source_nntp`, `storage_local`
+- Subtitles, Enrichment & Social: `subtitles_opensubtitles`, `enrichment_aniskip`, `notify_webhook`, `presence_discord`
 
 ## Configuration
 

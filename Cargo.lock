@@ -1561,6 +1561,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "suyori-plugin-enrichment-aniskip"
+version = "0.1.0"
+source = "git+https://github.com/suyori-project/plugin-enrichment-aniskip?rev=f0053be4cc557e4375fa8ab2ab05c8e0127de8e4#f0053be4cc557e4375fa8ab2ab05c8e0127de8e4"
+dependencies = [
+ "reqwest",
+ "serde",
+ "serde_json",
+ "suyori-contracts",
+ "suyori-plugin-sdk",
+ "thiserror",
+ "time",
+ "tokio",
+ "tracing",
+ "tracing-subscriber",
+ "url",
+]
+
+[[package]]
 name = "suyori-plugin-identity-oidc"
 version = "0.1.0"
 source = "git+https://github.com/suyori-project/plugin-identity-oidc?rev=fa039049f79c48f02cc9bd7247eb6f78395a8272#fa039049f79c48f02cc9bd7247eb6f78395a8272"
@@ -1667,6 +1685,60 @@ dependencies = [
 ]
 
 [[package]]
+name = "suyori-plugin-library-mal"
+version = "0.1.0"
+source = "git+https://github.com/suyori-project/plugin-library-mal?rev=5f193319a48286adcba16d3c1534efcd64bb997a#5f193319a48286adcba16d3c1534efcd64bb997a"
+dependencies = [
+ "reqwest",
+ "serde",
+ "serde_json",
+ "suyori-contracts",
+ "suyori-plugin-sdk",
+ "thiserror",
+ "time",
+ "tokio",
+ "tracing",
+ "tracing-subscriber",
+ "url",
+]
+
+[[package]]
+name = "suyori-plugin-library-simkl"
+version = "0.1.0"
+source = "git+https://github.com/suyori-project/plugin-library-simkl?rev=19fca8e97e90feec50c646b6947930f9fa245c4f#19fca8e97e90feec50c646b6947930f9fa245c4f"
+dependencies = [
+ "reqwest",
+ "serde",
+ "serde_json",
+ "suyori-contracts",
+ "suyori-plugin-sdk",
+ "thiserror",
+ "time",
+ "tokio",
+ "tracing",
+ "tracing-subscriber",
+ "url",
+]
+
+[[package]]
+name = "suyori-plugin-library-trakt"
+version = "0.1.0"
+source = "git+https://github.com/suyori-project/plugin-library-trakt?rev=92c17da2ec7105efd14be13d30575ebd27b74f40#92c17da2ec7105efd14be13d30575ebd27b74f40"
+dependencies = [
+ "reqwest",
+ "serde",
+ "serde_json",
+ "suyori-contracts",
+ "suyori-plugin-sdk",
+ "thiserror",
+ "time",
+ "tokio",
+ "tracing",
+ "tracing-subscriber",
+ "url",
+]
+
+[[package]]
 name = "suyori-plugin-mapping-ids"
 version = "0.1.0"
 source = "git+https://github.com/suyori-project/plugin-mapping-ids?rev=26855d7fb1f50d3b9a2632c8ed3cd79ef468b094#26855d7fb1f50d3b9a2632c8ed3cd79ef468b094"
@@ -1719,25 +1791,108 @@ dependencies = [
 ]
 
 [[package]]
+name = "suyori-plugin-metadata-tmdb"
+version = "0.1.0"
+source = "git+https://github.com/suyori-project/plugin-metadata-tmdb?rev=2616bc860b7ad36bdb1c7be9c41509a9cf4c0b88#2616bc860b7ad36bdb1c7be9c41509a9cf4c0b88"
+dependencies = [
+ "reqwest",
+ "serde",
+ "serde_json",
+ "suyori-contracts",
+ "suyori-plugin-sdk",
+ "thiserror",
+ "time",
+ "tokio",
+ "tracing",
+ "tracing-subscriber",
+ "url",
+]
+
+[[package]]
+name = "suyori-plugin-metadata-tvdb"
+version = "0.1.0"
+source = "git+https://github.com/suyori-project/plugin-metadata-tvdb?rev=bd15ae6124e05a3081eac9bda22c31ef5cc47560#bd15ae6124e05a3081eac9bda22c31ef5cc47560"
+dependencies = [
+ "reqwest",
+ "serde",
+ "serde_json",
+ "suyori-contracts",
+ "suyori-plugin-sdk",
+ "thiserror",
+ "time",
+ "tokio",
+ "tracing",
+ "tracing-subscriber",
+ "url",
+]
+
+[[package]]
+name = "suyori-plugin-notify-webhook"
+version = "0.1.0"
+source = "git+https://github.com/suyori-project/plugin-notify-webhook?rev=a0d4f8e8c40dd41a46987f85db879646dea3ad38#a0d4f8e8c40dd41a46987f85db879646dea3ad38"
+dependencies = [
+ "hmac",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "sha2",
+ "suyori-contracts",
+ "suyori-plugin-sdk",
+ "thiserror",
+ "time",
+ "tokio",
+ "tracing",
+ "tracing-subscriber",
+ "url",
+]
+
+[[package]]
+name = "suyori-plugin-presence-discord"
+version = "0.1.0"
+source = "git+https://github.com/suyori-project/plugin-presence-discord?rev=35df6d4e5ad110a5b1085592a5b7530cd984a4e0#35df6d4e5ad110a5b1085592a5b7530cd984a4e0"
+dependencies = [
+ "reqwest",
+ "serde",
+ "serde_json",
+ "suyori-contracts",
+ "suyori-plugin-sdk",
+ "thiserror",
+ "time",
+ "tokio",
+ "tracing",
+ "tracing-subscriber",
+ "url",
+]
+
+[[package]]
 name = "suyori-plugin-runner"
 version = "0.1.0"
 dependencies = [
  "serde",
  "serde_norway",
  "suyori-contracts",
+ "suyori-plugin-enrichment-aniskip",
  "suyori-plugin-identity-oidc",
  "suyori-plugin-indexer-newznab",
  "suyori-plugin-indexer-prowlarr",
  "suyori-plugin-indexer-torznab",
  "suyori-plugin-intel-rules",
  "suyori-plugin-library-anilist",
+ "suyori-plugin-library-mal",
+ "suyori-plugin-library-simkl",
+ "suyori-plugin-library-trakt",
  "suyori-plugin-mapping-ids",
  "suyori-plugin-metadata-anidb",
  "suyori-plugin-metadata-anilist",
+ "suyori-plugin-metadata-tmdb",
+ "suyori-plugin-metadata-tvdb",
+ "suyori-plugin-notify-webhook",
+ "suyori-plugin-presence-discord",
  "suyori-plugin-sdk",
  "suyori-plugin-source-http",
  "suyori-plugin-source-nntp",
  "suyori-plugin-storage-local",
+ "suyori-plugin-subtitles-opensubtitles",
  "tempfile",
  "thiserror",
  "tokio",
@@ -1809,6 +1964,24 @@ dependencies = [
  "suyori-contracts",
  "suyori-plugin-sdk",
  "thiserror",
+ "tokio",
+ "tracing",
+ "tracing-subscriber",
+ "url",
+]
+
+[[package]]
+name = "suyori-plugin-subtitles-opensubtitles"
+version = "0.1.0"
+source = "git+https://github.com/suyori-project/plugin-subtitles-opensubtitles?rev=9404931a26936e98ae4895fb0c9c8e221f5736db#9404931a26936e98ae4895fb0c9c8e221f5736db"
+dependencies = [
+ "reqwest",
+ "serde",
+ "serde_json",
+ "suyori-contracts",
+ "suyori-plugin-sdk",
+ "thiserror",
+ "time",
  "tokio",
  "tracing",
  "tracing-subscriber",
