@@ -63,10 +63,20 @@ pub enum OfficialPluginKind {
     IdentityOidc,
     /// AniList library synchronization plugin.
     LibraryAnilist,
+    /// Simkl library synchronization plugin.
+    LibrarySimkl,
+    /// Trakt library synchronization plugin.
+    LibraryTrakt,
+    /// MyAnimeList library synchronization plugin.
+    LibraryMal,
     /// AniList metadata, catalog, and recommendation plugin.
     MetadataAnilist,
     /// AniDB metadata and episode plugin.
     MetadataAnidb,
+    /// TMDB metadata and catalog plugin.
+    MetadataTmdb,
+    /// TVDB metadata plugin.
+    MetadataTvdb,
     /// External ID and episode-offset mapping plugin.
     MappingIds,
     /// Declarative release scoring rule-pack intelligence plugin.
@@ -83,6 +93,14 @@ pub enum OfficialPluginKind {
     SourceNntp,
     /// Local filesystem read-only storage plugin.
     StorageLocal,
+    /// OpenSubtitles subtitle provider plugin.
+    SubtitlesOpensubtitles,
+    /// AniSkip intro/outro/recap segment enrichment plugin.
+    EnrichmentAniskip,
+    /// Generic HMAC-signed HTTP webhook notification plugin.
+    NotifyWebhook,
+    /// Optional Discord activity presence plugin.
+    PresenceDiscord,
 }
 
 impl OfficialPluginKind {
@@ -91,8 +109,13 @@ impl OfficialPluginKind {
         match self {
             Self::IdentityOidc => "identity_oidc",
             Self::LibraryAnilist => "library_anilist",
+            Self::LibrarySimkl => "library_simkl",
+            Self::LibraryTrakt => "library_trakt",
+            Self::LibraryMal => "library_mal",
             Self::MetadataAnilist => "metadata_anilist",
             Self::MetadataAnidb => "metadata_anidb",
+            Self::MetadataTmdb => "metadata_tmdb",
+            Self::MetadataTvdb => "metadata_tvdb",
             Self::MappingIds => "mapping_ids",
             Self::IntelRules => "intel_rules",
             Self::IndexerProwlarr => "indexer_prowlarr",
@@ -101,6 +124,10 @@ impl OfficialPluginKind {
             Self::SourceHttp => "source_http",
             Self::SourceNntp => "source_nntp",
             Self::StorageLocal => "storage_local",
+            Self::SubtitlesOpensubtitles => "subtitles_opensubtitles",
+            Self::EnrichmentAniskip => "enrichment_aniskip",
+            Self::NotifyWebhook => "notify_webhook",
+            Self::PresenceDiscord => "presence_discord",
         }
     }
 }
@@ -319,6 +346,21 @@ fn build_plugin_router_from_env(kind: OfficialPluginKind) -> Result<Router, Runn
                 .map_err(|e| map_err(e.to_string()))?;
             Ok(suyori_plugin_library_anilist::build_router(cfg))
         }
+        OfficialPluginKind::LibrarySimkl => {
+            let cfg = suyori_plugin_library_simkl::SimklConfig::from_env()
+                .map_err(|e| map_err(e.to_string()))?;
+            Ok(suyori_plugin_library_simkl::build_router(cfg))
+        }
+        OfficialPluginKind::LibraryTrakt => {
+            let cfg = suyori_plugin_library_trakt::TraktConfig::from_env()
+                .map_err(|e| map_err(e.to_string()))?;
+            Ok(suyori_plugin_library_trakt::build_router(cfg))
+        }
+        OfficialPluginKind::LibraryMal => {
+            let cfg = suyori_plugin_library_mal::MalConfig::from_env()
+                .map_err(|e| map_err(e.to_string()))?;
+            Ok(suyori_plugin_library_mal::build_router(cfg))
+        }
         OfficialPluginKind::MetadataAnilist => {
             let cfg = suyori_plugin_metadata_anilist::AniListMetadataConfig::from_env()
                 .map_err(|e| map_err(e.to_string()))?;
@@ -328,6 +370,16 @@ fn build_plugin_router_from_env(kind: OfficialPluginKind) -> Result<Router, Runn
             let cfg = suyori_plugin_metadata_anidb::AniDbConfig::from_env()
                 .map_err(|e| map_err(e.to_string()))?;
             suyori_plugin_metadata_anidb::try_build_router(cfg).map_err(|e| map_err(e.to_string()))
+        }
+        OfficialPluginKind::MetadataTmdb => {
+            let cfg = suyori_plugin_metadata_tmdb::TmdbConfig::from_env()
+                .map_err(|e| map_err(e.to_string()))?;
+            Ok(suyori_plugin_metadata_tmdb::build_router(cfg))
+        }
+        OfficialPluginKind::MetadataTvdb => {
+            let cfg = suyori_plugin_metadata_tvdb::TvdbConfig::from_env()
+                .map_err(|e| map_err(e.to_string()))?;
+            Ok(suyori_plugin_metadata_tvdb::build_router(cfg))
         }
         OfficialPluginKind::MappingIds => {
             let cfg = suyori_plugin_mapping_ids::MappingPluginConfig::from_env()
@@ -368,6 +420,26 @@ fn build_plugin_router_from_env(kind: OfficialPluginKind) -> Result<Router, Runn
             let cfg = suyori_plugin_storage_local::LocalStorageConfig::from_env()
                 .map_err(|e| map_err(e.to_string()))?;
             Ok(suyori_plugin_storage_local::build_router(cfg))
+        }
+        OfficialPluginKind::SubtitlesOpensubtitles => {
+            let cfg = suyori_plugin_subtitles_opensubtitles::OpenSubtitlesConfig::from_env()
+                .map_err(|e| map_err(e.to_string()))?;
+            Ok(suyori_plugin_subtitles_opensubtitles::build_router(cfg))
+        }
+        OfficialPluginKind::EnrichmentAniskip => {
+            let cfg = suyori_plugin_enrichment_aniskip::AniSkipConfig::from_env()
+                .map_err(|e| map_err(e.to_string()))?;
+            Ok(suyori_plugin_enrichment_aniskip::build_router(cfg))
+        }
+        OfficialPluginKind::NotifyWebhook => {
+            let cfg = suyori_plugin_notify_webhook::WebhookNotifyConfig::from_env()
+                .map_err(|e| map_err(e.to_string()))?;
+            Ok(suyori_plugin_notify_webhook::build_router(cfg))
+        }
+        OfficialPluginKind::PresenceDiscord => {
+            let cfg = suyori_plugin_presence_discord::DiscordPresenceConfig::from_env()
+                .map_err(|e| map_err(e.to_string()))?;
+            Ok(suyori_plugin_presence_discord::build_router(cfg))
         }
     }
 }
