@@ -1,6 +1,6 @@
 [package]
 name = "suyori-plugin-runner"
-description = "Optional multi-plugin host for running official public Suyori ConnectRPC plugins in one container."
+description = "Optional single-port multiplexed host for running verified official public Suyori ConnectRPC plugins in one container."
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.88"
@@ -14,34 +14,25 @@ path = "src/main.rs"
 
 [dependencies]
 serde = { version = "1", features = ["derive"] }
+serde_json = "1"
 serde_norway = "0.9"
-suyori-contracts = { version = "0.1.0", git = "https://github.com/suyori-project/sdk-rust", rev = "df1619814c5ca4120f066ac4f7e5702a2e80d9fd" }
-suyori-plugin-enrichment-aniskip = { version = "0.1.0", git = "https://github.com/suyori-project/plugin-enrichment-aniskip", rev = "f0053be4cc557e4375fa8ab2ab05c8e0127de8e4" }
-suyori-plugin-identity-oidc = { version = "0.1.0", git = "https://github.com/suyori-project/plugin-identity-oidc", rev = "fa039049f79c48f02cc9bd7247eb6f78395a8272" }
-suyori-plugin-indexer-newznab = { version = "0.1.0", git = "https://github.com/suyori-project/plugin-indexer-newznab", rev = "14638e49be30c41b7dc4b6d0d5b3c855ae8502f5" }
-suyori-plugin-indexer-prowlarr = { version = "0.1.0", git = "https://github.com/suyori-project/plugin-indexer-prowlarr", rev = "335857744b0d23ae76d6b3c3bbe5d80d70f40457" }
-suyori-plugin-indexer-torznab = { version = "0.1.0", git = "https://github.com/suyori-project/plugin-indexer-torznab", rev = "197a61b8747f9c6f781635ac76b8a2583e27b2ca" }
-suyori-plugin-intel-rules = { version = "0.1.0", git = "https://github.com/suyori-project/plugin-intel-rules", rev = "4487b661df94da675e2357d4a4af420c32f0efb0" }
-suyori-plugin-library-anilist = { version = "0.1.0", git = "https://github.com/suyori-project/plugin-library-anilist", rev = "4096ba8226f5824d11f268fd5902eb448edb1cbb" }
-suyori-plugin-library-mal = { version = "0.1.0", git = "https://github.com/suyori-project/plugin-library-mal", rev = "5f193319a48286adcba16d3c1534efcd64bb997a" }
-suyori-plugin-library-simkl = { version = "0.1.0", git = "https://github.com/suyori-project/plugin-library-simkl", rev = "19fca8e97e90feec50c646b6947930f9fa245c4f" }
-suyori-plugin-library-trakt = { version = "0.1.0", git = "https://github.com/suyori-project/plugin-library-trakt", rev = "92c17da2ec7105efd14be13d30575ebd27b74f40" }
-suyori-plugin-mapping-ids = { version = "0.1.0", git = "https://github.com/suyori-project/plugin-mapping-ids", rev = "26855d7fb1f50d3b9a2632c8ed3cd79ef468b094" }
-suyori-plugin-metadata-anidb = { version = "0.1.0", git = "https://github.com/suyori-project/plugin-metadata-anidb", rev = "f7e54a3728a8466c448cff2de4ba89637391069b" }
-suyori-plugin-metadata-anilist = { version = "0.1.0", git = "https://github.com/suyori-project/plugin-metadata-anilist", rev = "1e18f945ef3fc590ad6fde624541d375713bac74" }
-suyori-plugin-metadata-tmdb = { version = "0.1.0", git = "https://github.com/suyori-project/plugin-metadata-tmdb", rev = "2616bc860b7ad36bdb1c7be9c41509a9cf4c0b88" }
-suyori-plugin-metadata-tvdb = { version = "0.1.0", git = "https://github.com/suyori-project/plugin-metadata-tvdb", rev = "bd15ae6124e05a3081eac9bda22c31ef5cc47560" }
-suyori-plugin-notify-webhook = { version = "0.1.0", git = "https://github.com/suyori-project/plugin-notify-webhook", rev = "a0d4f8e8c40dd41a46987f85db879646dea3ad38" }
-suyori-plugin-presence-discord = { version = "0.1.0", git = "https://github.com/suyori-project/plugin-presence-discord", rev = "35df6d4e5ad110a5b1085592a5b7530cd984a4e0" }
-suyori-plugin-sdk = { version = "0.1.0", git = "https://github.com/suyori-project/sdk-rust", rev = "df1619814c5ca4120f066ac4f7e5702a2e80d9fd" }
-suyori-plugin-source-http = { version = "0.1.0", git = "https://github.com/suyori-project/plugin-source-http", rev = "e7535765a4e338f841db9afac20f4b90884c5b8d" }
-suyori-plugin-source-nntp = { version = "0.1.0", git = "https://github.com/suyori-project/plugin-source-nntp", rev = "cf90a9ce3f99f42cb6db627431381724f2cac0b3" }
-suyori-plugin-storage-local = { version = "0.1.0", git = "https://github.com/suyori-project/plugin-storage-local", rev = "dc3470e6ff9ccb21375a68cb106aae116dff2a64" }
-suyori-plugin-subtitles-opensubtitles = { version = "0.1.0", git = "https://github.com/suyori-project/plugin-subtitles-opensubtitles", rev = "9404931a26936e98ae4895fb0c9c8e221f5736db" }
+suyori-contracts = { version = "0.1.0", git = "https://github.com/suyori-project/sdk-rust", rev = "c7f72816f6ce3ec745e1b253f5556c906921129f", features = ["axum"] }
+suyori-plugin-identity-oidc = { version = "0.1.0", git = "https://github.com/suyori-project/plugin-identity-oidc", rev = "3ac215f2e1df7692d9055bc4566c3beeacc4e8b9" }
+suyori-plugin-intel-rules = { version = "0.1.0", git = "https://github.com/suyori-project/plugin-intel-rules", rev = "32e43df559c98ca207aaf9a272aa0d84a0a93169" }
+suyori-plugin-library-anilist = { version = "0.1.0", git = "https://github.com/suyori-project/plugin-library-anilist", rev = "832ea16e30972585a0a62b0d2c1a78b6230d3c13" }
+suyori-plugin-mapping-ids = { version = "0.1.0", git = "https://github.com/suyori-project/plugin-mapping-ids", rev = "ace258d448ba6cde26aae52aca189f62e2088e40" }
+suyori-plugin-metadata-anidb = { version = "0.1.0", git = "https://github.com/suyori-project/plugin-metadata-anidb", rev = "d34f44b0107951f8b5ec24b4f90a9b268be2ebe2" }
+suyori-plugin-metadata-anilist = { version = "0.1.0", git = "https://github.com/suyori-project/plugin-metadata-anilist", rev = "4ad7a1f765ec4bd08c8c89aa23fc0d8a8a10c82c" }
+suyori-plugin-sdk = { version = "0.1.0", git = "https://github.com/suyori-project/sdk-rust", rev = "c7f72816f6ce3ec745e1b253f5556c906921129f" }
+suyori-plugin-source-http = { version = "0.1.0", git = "https://github.com/suyori-project/plugin-source-http", rev = "d21ccf68788cfcb4554a66bcae9f0f19fb6a056f" }
+suyori-plugin-storage-local = { version = "0.1.0", git = "https://github.com/suyori-project/plugin-storage-local", rev = "a4c9ddf18738363e5b5902184ca73969b5341a90" }
 thiserror = "2"
-tokio = { version = "1", features = ["macros", "net", "rt-multi-thread", "signal", "sync"] }
+tokio = { version = "1", features = ["macros", "net", "rt-multi-thread", "signal"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+url = "2"
 
 [dev-dependencies]
+http = "1"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls-webpki-roots-no-provider", "json"] }
 tempfile = "3"
