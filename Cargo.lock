@@ -59,6 +59,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2dbbdc8722ddc7f6da71858a981715a41419aec33c97fee383567cece1b67ba8"
 dependencies = [
  "aws-lc-sys",
+ "untrusted 0.7.1",
  "zeroize",
 ]
 
@@ -72,6 +73,56 @@ dependencies = [
  "cmake",
  "dunce",
  "pkg-config",
+]
+
+[[package]]
+name = "axum"
+version = "0.8.9"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "31b698c5f9a010f6573133b09e0de5408834d0c82f8d7475a89fc1867a71cd90"
+dependencies = [
+ "axum-core",
+ "bytes",
+ "form_urlencoded",
+ "futures-util",
+ "http",
+ "http-body",
+ "http-body-util",
+ "hyper",
+ "hyper-util",
+ "itoa",
+ "matchit",
+ "memchr",
+ "mime",
+ "percent-encoding",
+ "pin-project-lite",
+ "serde_core",
+ "serde_json",
+ "serde_path_to_error",
+ "serde_urlencoded",
+ "sync_wrapper",
+ "tokio",
+ "tower",
+ "tower-layer",
+ "tower-service",
+]
+
+[[package]]
+name = "axum-core"
+version = "0.5.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "08c78f31d7b1291f7ee735c1c6780ccde7785daae9a9206026862dab7d8792d1"
+dependencies = [
+ "bytes",
+ "futures-core",
+ "http",
+ "http-body",
+ "http-body-util",
+ "mime",
+ "pin-project-lite",
+ "sync_wrapper",
+ "tower-layer",
+ "tower-service",
 ]
 
 [[package]]
@@ -243,6 +294,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "179d899e8b2aa52194add45e0b7e66d6e47dfd46f56233c37b1b5770876cbf1e"
 dependencies = [
  "async-trait",
+ "axum",
  "base64 0.22.1",
  "buffa",
  "bytes",
@@ -251,15 +303,19 @@ dependencies = [
  "http-body",
  "http-body-util",
  "hyper",
+ "hyper-rustls",
  "hyper-util",
  "libc",
  "percent-encoding",
  "pin-project",
+ "rustls",
+ "rustls-pki-types",
  "serde",
  "serde_json",
  "sync_wrapper",
  "thiserror",
  "tokio",
+ "tokio-rustls",
  "tokio-util",
  "tower",
  "tower-http",
@@ -919,6 +975,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "jsonwebtoken"
+version = "12.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f347a975eb5fa8f5c4eadce6c1152c11c326cf32cf839fb64ff12d5cb8f4ce8b"
+dependencies = [
+ "aws-lc-rs",
+ "base64 0.23.1",
+ "getrandom 0.4.4",
+ "js-sys",
+ "serde",
+ "serde_json",
+ "signature",
+ "zeroize",
+]
+
+[[package]]
 name = "lazy_static"
 version = "1.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -962,6 +1034,12 @@ checksum = "d1525a2a28c7f4fa0fc98bb91ae755d1e2d1505079e05539e35bc876b5d65ae9"
 dependencies = [
  "regex-automata",
 ]
+
+[[package]]
+name = "matchit"
+version = "0.8.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "47e1ffaa40ddd1f3ed91f717a33c8c0ee23fff369e3aa8772b9605cc1d22f4c3"
 
 [[package]]
 name = "memchr"
@@ -1108,15 +1186,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "985e7ec9bb745e6ce6535b544d84d6cd6f7ad8bd711c398938ae983b91a766d9"
 dependencies = [
  "unicode-ident",
-]
-
-[[package]]
-name = "quick-xml"
-version = "0.42.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "41b1177fdf999d2321d3fb46ff47159d9c1fb9ad66a4879f8c50a0b504615e9b"
-dependencies = [
- "memchr",
 ]
 
 [[package]]
@@ -1296,7 +1365,7 @@ dependencies = [
  "cfg-if",
  "getrandom 0.2.17",
  "libc",
- "untrusted",
+ "untrusted 0.9.0",
  "windows-sys 0.52.0",
 ]
 
@@ -1335,6 +1404,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4f50569e424c72a5b49c9f321ca3ecde65f8eb362d4e4c97d651575eb6bec11f"
 dependencies = [
  "aws-lc-rs",
+ "log",
  "once_cell",
  "ring",
  "rustls-pki-types",
@@ -1362,7 +1432,7 @@ dependencies = [
  "aws-lc-rs",
  "ring",
  "rustls-pki-types",
- "untrusted",
+ "untrusted 0.9.0",
 ]
 
 [[package]]
@@ -1446,6 +1516,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "serde_path_to_error"
+version = "0.1.20"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "10a9ff822e371bb5403e391ecd83e182e0e77ba7f6fe0160b795797109d1b457"
+dependencies = [
+ "itoa",
+ "serde",
+ "serde_core",
+]
+
+[[package]]
 name = "serde_urlencoded"
 version = "0.7.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1491,6 +1572,15 @@ checksum = "e8688983a5d291cd2220e0f2823aa7b29a2c221ae7066b5815408ea3a3808a34"
 dependencies = [
  "errno",
  "libc",
+]
+
+[[package]]
+name = "signature"
+version = "3.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "28d567dcbaf0049cb8ac2608a76cd95ff9e4412e1899d389ee400918ca7537f5"
+dependencies = [
+ "rand_core",
 ]
 
 [[package]]
@@ -1551,7 +1641,7 @@ checksum = "13c2bddecc57b384dee18652358fb23172facb8a2c51ccc10d74c157bdea3292"
 [[package]]
 name = "suyori-contracts"
 version = "0.1.0"
-source = "git+https://github.com/suyori-project/sdk-rust?rev=df1619814c5ca4120f066ac4f7e5702a2e80d9fd#df1619814c5ca4120f066ac4f7e5702a2e80d9fd"
+source = "git+https://github.com/suyori-project/sdk-rust?rev=c7f72816f6ce3ec745e1b253f5556c906921129f#c7f72816f6ce3ec745e1b253f5556c906921129f"
 dependencies = [
  "buffa",
  "buffa-types",
@@ -1561,29 +1651,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "suyori-plugin-enrichment-aniskip"
-version = "0.1.0"
-source = "git+https://github.com/suyori-project/plugin-enrichment-aniskip?rev=f0053be4cc557e4375fa8ab2ab05c8e0127de8e4#f0053be4cc557e4375fa8ab2ab05c8e0127de8e4"
-dependencies = [
- "reqwest",
- "serde",
- "serde_json",
- "suyori-contracts",
- "suyori-plugin-sdk",
- "thiserror",
- "time",
- "tokio",
- "tracing",
- "tracing-subscriber",
- "url",
-]
-
-[[package]]
 name = "suyori-plugin-identity-oidc"
 version = "0.1.0"
-source = "git+https://github.com/suyori-project/plugin-identity-oidc?rev=fa039049f79c48f02cc9bd7247eb6f78395a8272#fa039049f79c48f02cc9bd7247eb6f78395a8272"
+source = "git+https://github.com/suyori-project/plugin-identity-oidc?rev=3ac215f2e1df7692d9055bc4566c3beeacc4e8b9#3ac215f2e1df7692d9055bc4566c3beeacc4e8b9"
 dependencies = [
  "base64 0.22.1",
+ "jsonwebtoken",
  "reqwest",
  "serde",
  "serde_json",
@@ -1598,60 +1671,9 @@ dependencies = [
 ]
 
 [[package]]
-name = "suyori-plugin-indexer-newznab"
-version = "0.1.0"
-source = "git+https://github.com/suyori-project/plugin-indexer-newznab?rev=14638e49be30c41b7dc4b6d0d5b3c855ae8502f5#14638e49be30c41b7dc4b6d0d5b3c855ae8502f5"
-dependencies = [
- "reqwest",
- "roxmltree",
- "suyori-contracts",
- "suyori-plugin-sdk",
- "thiserror",
- "time",
- "tokio",
- "tracing",
- "tracing-subscriber",
- "url",
-]
-
-[[package]]
-name = "suyori-plugin-indexer-prowlarr"
-version = "0.1.0"
-source = "git+https://github.com/suyori-project/plugin-indexer-prowlarr?rev=335857744b0d23ae76d6b3c3bbe5d80d70f40457#335857744b0d23ae76d6b3c3bbe5d80d70f40457"
-dependencies = [
- "reqwest",
- "serde",
- "suyori-contracts",
- "suyori-plugin-sdk",
- "thiserror",
- "time",
- "tokio",
- "tracing",
- "tracing-subscriber",
- "url",
-]
-
-[[package]]
-name = "suyori-plugin-indexer-torznab"
-version = "0.1.0"
-source = "git+https://github.com/suyori-project/plugin-indexer-torznab?rev=197a61b8747f9c6f781635ac76b8a2583e27b2ca#197a61b8747f9c6f781635ac76b8a2583e27b2ca"
-dependencies = [
- "reqwest",
- "roxmltree",
- "suyori-contracts",
- "suyori-plugin-sdk",
- "thiserror",
- "time",
- "tokio",
- "tracing",
- "tracing-subscriber",
- "url",
-]
-
-[[package]]
 name = "suyori-plugin-intel-rules"
 version = "0.1.0"
-source = "git+https://github.com/suyori-project/plugin-intel-rules?rev=4487b661df94da675e2357d4a4af420c32f0efb0#4487b661df94da675e2357d4a4af420c32f0efb0"
+source = "git+https://github.com/suyori-project/plugin-intel-rules?rev=32e43df559c98ca207aaf9a272aa0d84a0a93169#32e43df559c98ca207aaf9a272aa0d84a0a93169"
 dependencies = [
  "regex",
  "serde",
@@ -1669,61 +1691,7 @@ dependencies = [
 [[package]]
 name = "suyori-plugin-library-anilist"
 version = "0.1.0"
-source = "git+https://github.com/suyori-project/plugin-library-anilist?rev=4096ba8226f5824d11f268fd5902eb448edb1cbb#4096ba8226f5824d11f268fd5902eb448edb1cbb"
-dependencies = [
- "reqwest",
- "serde",
- "serde_json",
- "suyori-contracts",
- "suyori-plugin-sdk",
- "thiserror",
- "time",
- "tokio",
- "tracing",
- "tracing-subscriber",
- "url",
-]
-
-[[package]]
-name = "suyori-plugin-library-mal"
-version = "0.1.0"
-source = "git+https://github.com/suyori-project/plugin-library-mal?rev=5f193319a48286adcba16d3c1534efcd64bb997a#5f193319a48286adcba16d3c1534efcd64bb997a"
-dependencies = [
- "reqwest",
- "serde",
- "serde_json",
- "suyori-contracts",
- "suyori-plugin-sdk",
- "thiserror",
- "time",
- "tokio",
- "tracing",
- "tracing-subscriber",
- "url",
-]
-
-[[package]]
-name = "suyori-plugin-library-simkl"
-version = "0.1.0"
-source = "git+https://github.com/suyori-project/plugin-library-simkl?rev=19fca8e97e90feec50c646b6947930f9fa245c4f#19fca8e97e90feec50c646b6947930f9fa245c4f"
-dependencies = [
- "reqwest",
- "serde",
- "serde_json",
- "suyori-contracts",
- "suyori-plugin-sdk",
- "thiserror",
- "time",
- "tokio",
- "tracing",
- "tracing-subscriber",
- "url",
-]
-
-[[package]]
-name = "suyori-plugin-library-trakt"
-version = "0.1.0"
-source = "git+https://github.com/suyori-project/plugin-library-trakt?rev=92c17da2ec7105efd14be13d30575ebd27b74f40#92c17da2ec7105efd14be13d30575ebd27b74f40"
+source = "git+https://github.com/suyori-project/plugin-library-anilist?rev=832ea16e30972585a0a62b0d2c1a78b6230d3c13#832ea16e30972585a0a62b0d2c1a78b6230d3c13"
 dependencies = [
  "reqwest",
  "serde",
@@ -1741,7 +1709,7 @@ dependencies = [
 [[package]]
 name = "suyori-plugin-mapping-ids"
 version = "0.1.0"
-source = "git+https://github.com/suyori-project/plugin-mapping-ids?rev=26855d7fb1f50d3b9a2632c8ed3cd79ef468b094#26855d7fb1f50d3b9a2632c8ed3cd79ef468b094"
+source = "git+https://github.com/suyori-project/plugin-mapping-ids?rev=ace258d448ba6cde26aae52aca189f62e2088e40#ace258d448ba6cde26aae52aca189f62e2088e40"
 dependencies = [
  "serde",
  "serde_json",
@@ -1757,7 +1725,7 @@ dependencies = [
 [[package]]
 name = "suyori-plugin-metadata-anidb"
 version = "0.1.0"
-source = "git+https://github.com/suyori-project/plugin-metadata-anidb?rev=f7e54a3728a8466c448cff2de4ba89637391069b#f7e54a3728a8466c448cff2de4ba89637391069b"
+source = "git+https://github.com/suyori-project/plugin-metadata-anidb?rev=d34f44b0107951f8b5ec24b4f90a9b268be2ebe2#d34f44b0107951f8b5ec24b4f90a9b268be2ebe2"
 dependencies = [
  "flate2",
  "reqwest",
@@ -1775,81 +1743,7 @@ dependencies = [
 [[package]]
 name = "suyori-plugin-metadata-anilist"
 version = "0.1.0"
-source = "git+https://github.com/suyori-project/plugin-metadata-anilist?rev=1e18f945ef3fc590ad6fde624541d375713bac74#1e18f945ef3fc590ad6fde624541d375713bac74"
-dependencies = [
- "reqwest",
- "serde",
- "serde_json",
- "suyori-contracts",
- "suyori-plugin-sdk",
- "thiserror",
- "time",
- "tokio",
- "tracing",
- "tracing-subscriber",
- "url",
-]
-
-[[package]]
-name = "suyori-plugin-metadata-tmdb"
-version = "0.1.0"
-source = "git+https://github.com/suyori-project/plugin-metadata-tmdb?rev=2616bc860b7ad36bdb1c7be9c41509a9cf4c0b88#2616bc860b7ad36bdb1c7be9c41509a9cf4c0b88"
-dependencies = [
- "reqwest",
- "serde",
- "serde_json",
- "suyori-contracts",
- "suyori-plugin-sdk",
- "thiserror",
- "time",
- "tokio",
- "tracing",
- "tracing-subscriber",
- "url",
-]
-
-[[package]]
-name = "suyori-plugin-metadata-tvdb"
-version = "0.1.0"
-source = "git+https://github.com/suyori-project/plugin-metadata-tvdb?rev=bd15ae6124e05a3081eac9bda22c31ef5cc47560#bd15ae6124e05a3081eac9bda22c31ef5cc47560"
-dependencies = [
- "reqwest",
- "serde",
- "serde_json",
- "suyori-contracts",
- "suyori-plugin-sdk",
- "thiserror",
- "time",
- "tokio",
- "tracing",
- "tracing-subscriber",
- "url",
-]
-
-[[package]]
-name = "suyori-plugin-notify-webhook"
-version = "0.1.0"
-source = "git+https://github.com/suyori-project/plugin-notify-webhook?rev=a0d4f8e8c40dd41a46987f85db879646dea3ad38#a0d4f8e8c40dd41a46987f85db879646dea3ad38"
-dependencies = [
- "hmac",
- "reqwest",
- "serde",
- "serde_json",
- "sha2",
- "suyori-contracts",
- "suyori-plugin-sdk",
- "thiserror",
- "time",
- "tokio",
- "tracing",
- "tracing-subscriber",
- "url",
-]
-
-[[package]]
-name = "suyori-plugin-presence-discord"
-version = "0.1.0"
-source = "git+https://github.com/suyori-project/plugin-presence-discord?rev=35df6d4e5ad110a5b1085592a5b7530cd984a4e0#35df6d4e5ad110a5b1085592a5b7530cd984a4e0"
+source = "git+https://github.com/suyori-project/plugin-metadata-anilist?rev=4ad7a1f765ec4bd08c8c89aa23fc0d8a8a10c82c#4ad7a1f765ec4bd08c8c89aa23fc0d8a8a10c82c"
 dependencies = [
  "reqwest",
  "serde",
@@ -1868,58 +1762,53 @@ dependencies = [
 name = "suyori-plugin-runner"
 version = "0.1.0"
 dependencies = [
+ "http",
+ "reqwest",
  "serde",
+ "serde_json",
  "serde_norway",
  "suyori-contracts",
- "suyori-plugin-enrichment-aniskip",
  "suyori-plugin-identity-oidc",
- "suyori-plugin-indexer-newznab",
- "suyori-plugin-indexer-prowlarr",
- "suyori-plugin-indexer-torznab",
  "suyori-plugin-intel-rules",
  "suyori-plugin-library-anilist",
- "suyori-plugin-library-mal",
- "suyori-plugin-library-simkl",
- "suyori-plugin-library-trakt",
  "suyori-plugin-mapping-ids",
  "suyori-plugin-metadata-anidb",
  "suyori-plugin-metadata-anilist",
- "suyori-plugin-metadata-tmdb",
- "suyori-plugin-metadata-tvdb",
- "suyori-plugin-notify-webhook",
- "suyori-plugin-presence-discord",
  "suyori-plugin-sdk",
  "suyori-plugin-source-http",
- "suyori-plugin-source-nntp",
  "suyori-plugin-storage-local",
- "suyori-plugin-subtitles-opensubtitles",
  "tempfile",
  "thiserror",
  "tokio",
  "tracing",
  "tracing-subscriber",
+ "url",
 ]
 
 [[package]]
 name = "suyori-plugin-sdk"
 version = "0.1.0"
-source = "git+https://github.com/suyori-project/sdk-rust?rev=df1619814c5ca4120f066ac4f7e5702a2e80d9fd#df1619814c5ca4120f066ac4f7e5702a2e80d9fd"
+source = "git+https://github.com/suyori-project/sdk-rust?rev=c7f72816f6ce3ec745e1b253f5556c906921129f#c7f72816f6ce3ec745e1b253f5556c906921129f"
 dependencies = [
+ "axum",
  "buffa",
  "buffa-types",
  "connectrpc",
  "http",
+ "rustls",
  "semver",
+ "serde_json",
  "suyori-contracts",
  "thiserror",
  "tokio",
  "tracing",
+ "webpki-roots",
 ]
 
 [[package]]
 name = "suyori-plugin-source-http"
 version = "0.1.0"
-source = "git+https://github.com/suyori-project/plugin-source-http?rev=e7535765a4e338f841db9afac20f4b90884c5b8d#e7535765a4e338f841db9afac20f4b90884c5b8d"
+source = "git+https://github.com/suyori-project/plugin-source-http?rev=d21ccf68788cfcb4554a66bcae9f0f19fb6a056f#d21ccf68788cfcb4554a66bcae9f0f19fb6a056f"
 dependencies = [
  "base64 0.22.1",
  "reqwest",
@@ -1934,28 +1823,9 @@ dependencies = [
 ]
 
 [[package]]
-name = "suyori-plugin-source-nntp"
-version = "0.1.0"
-source = "git+https://github.com/suyori-project/plugin-source-nntp?rev=cf90a9ce3f99f42cb6db627431381724f2cac0b3#cf90a9ce3f99f42cb6db627431381724f2cac0b3"
-dependencies = [
- "quick-xml",
- "rustls",
- "suyori-contracts",
- "suyori-plugin-sdk",
- "thiserror",
- "tokio",
- "tokio-rustls",
- "tracing",
- "tracing-subscriber",
- "url",
- "uuid",
- "webpki-roots",
-]
-
-[[package]]
 name = "suyori-plugin-storage-local"
 version = "0.1.0"
-source = "git+https://github.com/suyori-project/plugin-storage-local?rev=dc3470e6ff9ccb21375a68cb106aae116dff2a64#dc3470e6ff9ccb21375a68cb106aae116dff2a64"
+source = "git+https://github.com/suyori-project/plugin-storage-local?rev=a4c9ddf18738363e5b5902184ca73969b5341a90#a4c9ddf18738363e5b5902184ca73969b5341a90"
 dependencies = [
  "hex",
  "hmac",
@@ -1965,24 +1835,7 @@ dependencies = [
  "suyori-plugin-sdk",
  "thiserror",
  "tokio",
- "tracing",
- "tracing-subscriber",
- "url",
-]
-
-[[package]]
-name = "suyori-plugin-subtitles-opensubtitles"
-version = "0.1.0"
-source = "git+https://github.com/suyori-project/plugin-subtitles-opensubtitles?rev=9404931a26936e98ae4895fb0c9c8e221f5736db#9404931a26936e98ae4895fb0c9c8e221f5736db"
-dependencies = [
- "reqwest",
- "serde",
- "serde_json",
- "suyori-contracts",
- "suyori-plugin-sdk",
- "thiserror",
- "time",
- "tokio",
+ "tokio-util",
  "tracing",
  "tracing-subscriber",
  "url",
@@ -2319,6 +2172,12 @@ checksum = "b39abd59bf32521c7f2301b52d05a6a2c975b6003521cbd0c6dc1582f0a22104"
 
 [[package]]
 name = "untrusted"
+version = "0.7.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a156c684c91ea7d62626509bce3cb4e1d9ed5c4d978f7b4352658f96a4c26b4a"
+
+[[package]]
+name = "untrusted"
 version = "0.9.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8ecb6da28b8a351d773b68d5825ac39017e680750f980f3a1a85cd8dd28a47c1"
@@ -2615,6 +2474,20 @@ name = "zeroize"
 version = "1.9.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "85ccff8a4805aba1eaa4cd4afcd49f7557dd2cf5fd79ffc37f8959466effc5aa"
+dependencies = [
+ "zeroize_derive",
+]
+
+[[package]]
+name = "zeroize_derive"
+version = "1.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3c50655cbb0fe3fc43170059e702f1ce5e19b84cec58dc87b037a09935c2f328"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+]
 
 [[package]]
 name = "zerotrie"

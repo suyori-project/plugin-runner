@@ -1,11 +1,11 @@
-//! `suyori-plugin-runner` entrypoint mounting enabled official public Suyori plugins.
+//! `suyori-plugin-runner` entrypoint mounting enabled official public Suyori plugins on one port.
 
 #![forbid(unsafe_code)]
 
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use suyori_plugin_runner::{BoundRunner, RunnerConfig, build_mounted_from_env};
+use suyori_plugin_runner::{BoundRunner, RunnerConfig, build_mounted};
 
 #[tokio::main]
 async fn main() -> ExitCode {
@@ -26,52 +26,69 @@ async fn main() -> ExitCode {
     }
 }
 
+struct CliArgs {
+    config_path: PathBuf,
+    listen_override: Option<String>,
+}
+
 async fn run() -> Result<(), String> {
-    let config_path = parse_config_path();
-    let cfg = RunnerConfig::from_file(&config_path).map_err(|e| e.to_string())?;
-    let mounted = build_mounted_from_env(&cfg).map_err(|e| e.to_string())?;
-    let bound = BoundRunner::bind(mounted)
+    let args = parse_cli_args()?;
+    let mut cfg = RunnerConfig::from_file(&args.config_path).map_err(|e| e.to_string())?;
+    cfg.apply_env_overrides().map_err(|e| e.to_string())?;
+    if let Some(listen) = args.listen_override {
+        cfg.listen = listen;
+        cfg.validate().map_err(|e| e.to_string())?;
+    }
+
+    let listen_addr = cfg.listen_addr().map_err(|e| e.to_string())?;
+    let mounted = build_mounted(&cfg).map_err(|e| e.to_string())?;
+    let bound = BoundRunner::bind(listen_addr, mounted)
         .await
         .map_err(|e| e.to_string())?;
-    bound
-        .serve_until(wait_for_shutdown_signal())
-        .await
-        .map_err(|e| e.to_string())
+
+    tracing::info!(
+        addr = %bound.local_addr(),
+        plugin_count = bound.mounted_plugins().len(),
+        "suyori-plugin-runner listening on single multiplexed port"
+    );
+    bound.serve_until_signal().await.map_err(|e| e.to_string())
 }
 
-fn parse_config_path() -> PathBuf {
+fn parse_cli_args() -> Result<CliArgs, String> {
+    let mut config_path: Option<PathBuf> = None;
+    let mut listen_override: Option<String> = None;
+
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
-        if arg == "--config"
-            && let Some(val) = args.next()
-        {
-            return PathBuf::from(val);
+        match arg.as_str() {
+            "--config" => {
+                let val = args
+                    .next()
+                    .ok_or_else(|| "--config requires a path argument".to_owned())?;
+                config_path = Some(PathBuf::from(val));
+            }
+            "--listen" => {
+                let val = args
+                    .next()
+                    .ok_or_else(|| "--listen requires a socket address argument".to_owned())?;
+                listen_override = Some(val);
+            }
+            other => {
+                return Err(format!("unknown argument `{other}`"));
+            }
         }
     }
-    std::env::var("SUYORI_RUNNER_CONFIG")
-        .map(PathBuf::from)
-        .unwrap_or_else(|_| PathBuf::from("/etc/suyori/plugin-runner.yaml"))
-}
 
-async fn wait_for_shutdown_signal() {
-    let ctrl_c = async {
-        let _ = tokio::signal::ctrl_c().await;
-    };
+    let resolved_config = config_path
+        .or_else(|| {
+            std::env::var("SUYORI_RUNNER_CONFIG")
+                .ok()
+                .map(PathBuf::from)
+        })
+        .unwrap_or_else(|| PathBuf::from("/etc/suyori/plugin-runner.yaml"));
 
-    #[cfg(unix)]
-    let terminate = async {
-        if let Ok(mut sig) =
-            tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())
-        {
-            sig.recv().await;
-        }
-    };
-
-    #[cfg(not(unix))]
-    let terminate = std::future::pending::<()>();
-
-    tokio::select! {
-        _ = ctrl_c => {},
-        _ = terminate => {},
-    }
+    Ok(CliArgs {
+        config_path: resolved_config,
+        listen_override,
+    })
 }

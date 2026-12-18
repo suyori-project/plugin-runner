@@ -1,0 +1,31 @@
+# Default Suyori plugin-runner configuration for zero-config Milestone 1 plugins.
+# Mount a custom file at /etc/suyori/plugin-runner.yaml (or pass --config / SUYORI_RUNNER_CONFIG)
+# to customize enabled plugins, per-plugin config, and file:// secret paths.
+
+listen: "0.0.0.0:50051"
+
+plugins:
+  - kind: library_anilist
+  - kind: metadata_anilist
+  - kind: metadata_anidb
+  - kind: mapping_ids
+  - kind: intel_rules
+  - kind: source_http
+
+  # Enable identity_oidc once issuer_url, client_id, and secret files are configured:
+  # - kind: identity_oidc
+  #   id: identity_oidc
+  #   config:
+  #     issuer_url: "https://idp.example.com"
+  #     client_id: "suyori"
+  #   secret_files:
+  #     client_secret: "file:///run/secrets/oidc_client_secret"
+
+  # Enable storage_local once a read-only media root and HMAC signing key are mounted:
+  # - kind: storage_local
+  #   id: storage_local
+  #   config:
+  #     root_dir: "/media"
+  #     public_base_url: "http://plugin-runner:50051/plugins/storage_local/files"
+  #   secret_files:
+  #     signing_key: "file:///run/secrets/storage_signing_key"
