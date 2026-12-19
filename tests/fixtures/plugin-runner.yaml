@@ -1,0 +1,44 @@
+listen: "0.0.0.0:50051"
+plugins:
+  - kind: identity_oidc
+    config:
+      issuer_url: http://127.0.0.1:4000
+      client_id: runner
+    secret_files:
+      client_secret: file:///fixture/client_secret
+  - kind: library_anilist
+    config:
+      graphql_url: http://127.0.0.1:4000/graphql
+  - kind: metadata_anilist
+    config:
+      graphql_url: http://127.0.0.1:4000/graphql
+  - kind: metadata_anidb
+  - kind: source_http
+  - kind: storage_local
+    config:
+      root_dir: /fixture/media
+      public_base_url: http://127.0.0.1:50051/plugins/storage_local/files
+    secret_files:
+      signing_key: file:///fixture/signing_key
+  - kind: intel_rules
+  - kind: mapping_ids
+    config:
+      dataset_urls:
+        - https://raw.githubusercontent.com/Fribb/anime-lists/e16607d1ebd757222d8368ff7b91bbfb4c03945a/anime-list-full.json
+      cache_dir: /cache
+      refresh_interval_secs: 3600
+  - kind: enrichment_aniskip
+    config:
+      api_base_url: http://127.0.0.1:4000
+      timeout_ms: 2000
+      user_agent: Runner-AniSkip
+  - kind: subtitles_opensubtitles
+    config:
+      api_base_url: http://127.0.0.1:4000/api/v1
+      timeout_ms: 2000
+      user_agent: Runner-Subtitles
+      max_payload_bytes: 1024
+    secret_files:
+      api_key: file:///fixture/api_key
+      username: file:///fixture/username
+      password: file:///fixture/password

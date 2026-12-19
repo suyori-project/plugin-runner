@@ -1,4 +1,4 @@
-//! Config builders for mapping, intelligence, source, and storage Milestone 1 plugins.
+//! Config builders for mapping, intelligence, source, and storage plugins.
 
 use std::path::PathBuf;
 use std::time::Duration;
@@ -27,6 +27,9 @@ pub(crate) fn build_mapping_ids_config(
         &[
             "dataset_file",
             "dataset_paths",
+            "dataset_urls",
+            "cache_dir",
+            "refresh_interval_secs",
             "episode_rules_path",
             "max_batch_size",
         ],
@@ -39,6 +42,21 @@ pub(crate) fn build_mapping_ids_config(
     }
     if let Some(paths) = opt_string_list(id, &entry.config, "dataset_paths")? {
         cfg.dataset_paths = paths.into_iter().map(PathBuf::from).collect();
+    }
+    if let Some(urls) = opt_string_list(id, &entry.config, "dataset_urls")? {
+        if urls.is_empty() {
+            return Err(plugin_err(
+                id,
+                "`dataset_urls` must contain at least one URL",
+            ));
+        }
+        cfg.dataset_urls = urls;
+    }
+    if let Some(path) = opt_string(id, &entry.config, "cache_dir")? {
+        cfg.cache_dir = Some(PathBuf::from(path));
+    }
+    if let Some(secs) = opt_pos_u64(id, &entry.config, "refresh_interval_secs", None)? {
+        cfg.refresh_interval_secs = secs;
     }
     if let Some(path) = opt_string(id, &entry.config, "episode_rules_path")? {
         cfg.episode_rules_path = Some(PathBuf::from(path));

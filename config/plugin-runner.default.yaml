@@ -1,4 +1,4 @@
-# Default Suyori plugin-runner configuration for zero-config Milestone 1 plugins.
+# Default Suyori plugin-runner configuration for plugins with no required credentials.
 # Mount a custom file at /etc/suyori/plugin-runner.yaml (or pass --config / SUYORI_RUNNER_CONFIG)
 # to customize enabled plugins, per-plugin config, and file:// secret paths.
 
@@ -9,6 +9,23 @@ plugins:
   - kind: metadata_anilist
   - kind: metadata_anidb
   - kind: mapping_ids
+    # Mount a dataset or configure a public HTTPS feed and a writable cache.
+    # config:
+    #   dataset_paths: ["/etc/suyori/datasets/anime-lists.json"]
+    #   dataset_urls: ["https://datasets.example.org/anime-list-full.json"]
+    #   cache_dir: "/var/cache/suyori/mapping"
+    #   refresh_interval_secs: 86400
+  - kind: enrichment_aniskip
+  - kind: subtitles_opensubtitles
+    enabled: false
+    config:
+      timeout_ms: 15000
+      max_payload_bytes: 10485760
+    secret_files:
+      api_key: "file:///run/secrets/opensubtitles_api_key"
+      # To log in, mount both account files.
+      # username: "file:///run/secrets/opensubtitles_username"
+      # password: "file:///run/secrets/opensubtitles_password"
   - kind: intel_rules
   - kind: source_http
 

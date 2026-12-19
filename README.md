@@ -1,75 +1,59 @@
 # Suyori Plugin Runner
 
-Optional single-port multiplexed host for running verified official [Suyori](https://github.com/suyori-project) plugins inside a single container or binary, licensed under `AGPL-3.0-or-later`.
+Run official [Suyori](https://github.com/suyori-project) plugins in a single container or binary. Each enabled plugin serves ConnectRPC methods and a health probe under `/plugins/<id>` on one listener. For example, point a storage client to `http://plugin-runner:50051/plugins/storage_local`. The local storage plugin also serves signed byte ranges at `/plugins/<id>/files/{*path}`.
 
-All enabled plugins are served from one TCP listener (`0.0.0.0:50051` by default, overridable via `SUYORI_LISTEN_ADDR` or `--listen`) and mounted under `/plugins/<id>` path prefixes (for example, `http://plugin-runner:50051/plugins/storage_local`). Each mounted plugin exposes its ConnectRPC procedures and `/healthz` endpoint beneath its prefix (and `storage_local` exposes its signed byte-range media server under `/plugins/<id>/files/{*path}`). The runner also exposes a top-level `GET /healthz` JSON readiness endpoint listing all mounted plugins and their paths.
-
-Operators who prefer isolated per-plugin pods or containers can run each plugin repository's standalone binary instead.
-
-## Verified Milestone 1 Official Plugins
-
-`plugin-runner` bundles only verified official public plugins. The following 8 Milestone 1 plugins are currently included:
-
-- Identity: `identity_oidc`
-- Library: `library_anilist`
-- Metadata & Mapping: `metadata_anilist`, `metadata_anidb`, `mapping_ids`
-- Release Intelligence: `intel_rules`
-- Sources & Storage: `source_http`, `storage_local`
-
-Additional official plugins will be added to `plugin-runner` as they reach milestone verification.
+The runner is licensed under `AGPL-3.0-or-later`. For deployment in separate processes, use each plugin repository's standalone binary.
 
 ## Configuration
 
-Set `SUYORI_RUNNER_CONFIG` (or pass `--config <path>`) pointing to a declarative YAML file (default `/etc/suyori/plugin-runner.yaml`). Override the listener bind address with `SUYORI_LISTEN_ADDR` or `--listen <addr>`.
+Mount a YAML file at `/etc/suyori/plugin-runner.yaml`, set `SUYORI_RUNNER_CONFIG`, or pass `--config <path>`. The listener defaults to `0.0.0.0:50051`. Set `SUYORI_LISTEN_ADDR` or pass `--listen <addr>` to override it.
+
+The [bundled configuration](config/plugin-runner.default.yaml) starts seven plugins. Each plugin uses its kind as the default mount ID. Set a unique `id` to customize the path or run multiple instances of the same kind.
+
+| Plugin kind | Bundled configuration | Setup |
+| --- | --- | --- |
+| `library_anilist`, `metadata_anilist`, `metadata_anidb` | Enabled | Configure provider settings for your deployment. |
+| `mapping_ids` | Enabled | Supply local datasets or a remote feed. An empty mapping store reports degraded health. |
+| `enrichment_aniskip` | Enabled | Use the default AniSkip API or set `api_base_url`. |
+| `intel_rules`, `source_http` | Enabled | Configure rule packs and permitted hosts as needed. |
+| `identity_oidc` | Opt in | Set the issuer, client ID and secret file. |
+| `storage_local` | Opt in | Mount a read-only media root and a signing key file. |
+| `subtitles_opensubtitles` | Opt in | Mount an OpenSubtitles API key file. Login also requires both username and password files. |
+
+### Playback and subtitle settings
+
+This example mounts only ID mapping, AniSkip and OpenSubtitles.
 
 ```yaml
-listen: "0.0.0.0:50051"
-
 plugins:
-  - kind: identity_oidc
-    id: identity_oidc
-    config:
-      issuer_url: "https://idp.example.com"
-      client_id: "suyori"
-    secret_files:
-      client_secret: "file:///run/secrets/oidc_client_secret"
-
-  - kind: library_anilist
-  - kind: metadata_anilist
-  - kind: metadata_anidb
   - kind: mapping_ids
     config:
       dataset_paths:
-        - "/etc/suyori/datasets/anime-lists.json"
-  - kind: intel_rules
+        - /etc/suyori/datasets/anime-lists.json
+  - kind: enrichment_aniskip
     config:
-      rule_packs_dir: "/etc/suyori/rules"
-  - kind: source_http
-  - kind: storage_local
-    id: storage_local
+      api_base_url: https://api.aniskip.com
+      timeout_ms: 10000
+  - kind: subtitles_opensubtitles
     config:
-      root_dir: "/media"
-      public_base_url: "http://plugin-runner:50051/plugins/storage_local/files"
+      api_base_url: https://api.opensubtitles.com/api/v1
+      timeout_ms: 15000
+      max_payload_bytes: 10485760
     secret_files:
-      signing_key: "file:///run/secrets/storage_signing_key"
+      api_key: file:///run/secrets/opensubtitles_api_key
+      username: file:///run/secrets/opensubtitles_username
+      password: file:///run/secrets/opensubtitles_password
 ```
 
-Each plugin starts from its documented environment variables and applies any explicit `config` or `secret_files` overrides from YAML. Secret paths in `secret_files` and `*_file` config fields must use `file://` URIs.
+AniSkip and OpenSubtitles also accept a `user_agent`. YAML settings override the corresponding plugin environment variables. Use absolute `file:///` references for credentials. Omit both account files for API-key-only access. The runner rejects missing API keys, partial login settings and unknown configuration keys on enabled plugins.
 
-### Runner Health Endpoint
+For automatic [dataset refresh](https://github.com/suyori-project/plugin-mapping-ids), add `dataset_urls` with public HTTPS URLs and a dedicated writable `cache_dir` under the mapping plugin's `config`. Mount that directory on persistent storage writable by UID 65532. The default `refresh_interval_secs` is 86400. Cached datasets let the runner start during a feed outage.
 
-`GET /healthz` returns `200 OK` JSON listing every mounted plugin:
+### Health probes
 
-```json
-{
-  "status": "ok",
-  "plugins": [
-    { "id": "storage_local", "kind": "storage_local", "path": "/plugins/storage_local" }
-  ]
-}
-```
+`GET /healthz` reports listener readiness and lists each mount's ID, kind and path. Check individual providers with `GET /plugins/<id>/healthz` or the ConnectRPC method `/plugins/<id>/suyori.plugin.v1.PluginService/HealthCheck`.
 
-## Building and Testing
+## Building and testing
 
 ```bash
 cargo fmt --all -- --check
@@ -78,8 +62,17 @@ cargo test --workspace --locked
 cargo deny check
 ```
 
-## Documentation & Contributing
+The container test needs Python 3, Podman, a Node fixture image and access to a pinned public Fribb dataset. It generates temporary credentials and runs provider fixtures inside the runner's network namespace. It checks the stock configuration, all ten mounts, ID resolution, intro timing, subtitle download, provider outage and recovery, and restart with an offline mapping feed.
 
-- Deployment guides: [`suyori-project/docs`](https://github.com/suyori-project/docs)
-- Wire contracts: [`suyori-project/contracts`](https://github.com/suyori-project/contracts)
-- Contribution guidelines: [`CONTRIBUTING.md`](https://github.com/suyori-project/.github/blob/main/CONTRIBUTING.md)
+```bash
+podman build -t localhost/suyori-plugin-runner:test .
+python3 tests/container_runner.py localhost/suyori-plugin-runner:test
+```
+
+Use `--engine docker` with an image built by Docker.
+
+## Further reading
+
+- [Deployment guides](https://github.com/suyori-project/docs)
+- [Wire contracts](https://github.com/suyori-project/contracts)
+- [Contribution guidelines](https://github.com/suyori-project/.github/blob/main/CONTRIBUTING.md)

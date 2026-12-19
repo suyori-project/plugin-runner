@@ -1,4 +1,8 @@
-target/
-.git/
-*.log
-.DS_Store
+*
+!Cargo.toml
+!Cargo.lock
+!src/
+!src/**
+!config/
+config/*
+!config/plugin-runner.default.yaml

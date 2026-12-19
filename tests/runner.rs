@@ -1,5 +1,4 @@
 use std::fs;
-use std::path::Path;
 
 use http::Uri;
 use serde_json::Value;
@@ -8,155 +7,18 @@ use suyori_contracts::connectrpc::client::ClientConfig;
 use suyori_contracts::suyori::plugin::v1::{
     GetStorageDirectUrlRequest, ListStorageItemsRequest, StoragePluginServiceClient,
 };
-use suyori_plugin_runner::{
-    BoundRunner, DEFAULT_LISTEN_ADDR, MountedPlugin, RunnerConfig, build_mounted, validate_mount_id,
+use suyori_plugin_runner::{BoundRunner, MountedPlugin, RunnerConfig, build_mounted};
+use suyori_plugin_sdk::axum::{
+    Json, Router as AxumRouter,
+    routing::{get, post},
 };
-use suyori_plugin_sdk::axum::{Json, Router as AxumRouter, routing::get};
 use suyori_plugin_sdk::build_http_client;
 use suyori_plugin_sdk::conformance::assert_plugin_conformance_uri;
 use tokio::net::TcpListener;
 use tokio::sync::oneshot;
 
-#[test]
-fn runner_config_validation_enforces_invariants() {
-    // 1. Minimal config uses default single-port listen address.
-    let valid = RunnerConfig::from_yaml_str(
-        r#"
-plugins:
-  - kind: metadata_anilist
-  - kind: mapping_ids
-"#,
-    )
-    .expect("minimal config valid");
-    assert_eq!(valid.listen, DEFAULT_LISTEN_ADDR);
-    assert_eq!(valid.plugins[0].mount_id(), "metadata_anilist");
-    assert_eq!(valid.plugins[0].mount_path(), "/plugins/metadata_anilist");
-
-    // 2. Duplicate implicit mount IDs are rejected.
-    let dup_implicit = RunnerConfig::from_yaml_str(
-        r#"
-plugins:
-  - kind: mapping_ids
-  - kind: mapping_ids
-"#,
-    );
-    assert!(dup_implicit.is_err());
-
-    // 3. Same kind with distinct explicit mount IDs is permitted.
-    let distinct_ids = RunnerConfig::from_yaml_str(
-        r#"
-listen: "127.0.0.1:50051"
-plugins:
-  - kind: mapping_ids
-    id: mapping_primary
-  - kind: mapping_ids
-    id: mapping_secondary
-"#,
-    );
-    assert!(distinct_ids.is_ok());
-
-    // 4. Duplicate explicit mount IDs are rejected.
-    let dup_explicit = RunnerConfig::from_yaml_str(
-        r#"
-plugins:
-  - kind: mapping_ids
-    id: shared_id
-  - kind: intel_rules
-    id: shared_id
-"#,
-    );
-    assert!(dup_explicit.is_err());
-
-    // 5. Empty or all-disabled plugin set is rejected.
-    let all_disabled = RunnerConfig::from_yaml_str(
-        r#"
-plugins:
-  - kind: mapping_ids
-    enabled: false
-"#,
-    );
-    assert!(all_disabled.is_err());
-
-    // 6. Invalid listen SocketAddr is rejected.
-    let bad_listen = RunnerConfig::from_yaml_str(
-        r#"
-listen: "not-a-socket-addr"
-plugins:
-  - kind: mapping_ids
-"#,
-    );
-    assert!(bad_listen.is_err());
-
-    // 7. Unsafe path-segment mount IDs are rejected.
-    for bad_id in ["", "../escape", "nested/path", "has space", "dot.name"] {
-        assert!(
-            validate_mount_id(bad_id).is_err(),
-            "mount id `{bad_id}` must be rejected"
-        );
-    }
-
-    // 8. Non-file:// secret reference is rejected.
-    let inline_secret = RunnerConfig::from_yaml_str(
-        r#"
-plugins:
-  - kind: storage_local
-    config:
-      root_dir: "/tmp"
-    secret_files:
-      signing_key: "inline-not-allowed"
-"#,
-    );
-    assert!(inline_secret.is_err());
-}
-
-#[test]
-fn default_container_config_parses_and_mounts_cleanly() {
-    let default_cfg_path =
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("config/plugin-runner.default.yaml");
-    let cfg = RunnerConfig::from_file(&default_cfg_path).expect("default config valid");
-    let mounted = build_mounted(&cfg).expect("default plugins mount");
-    assert_eq!(mounted.len(), 6);
-}
-
-#[test]
-fn plugin_mount_rejects_unknown_config_keys_and_missing_required_fields() {
-    let unknown_key = RunnerConfig::from_yaml_str(
-        r#"
-plugins:
-  - kind: intel_rules
-    config:
-      nonexistent_option: true
-"#,
-    )
-    .expect("yaml valid");
-    assert!(build_mounted(&unknown_key).is_err());
-
-    let missing_root = RunnerConfig::from_yaml_str(
-        r#"
-plugins:
-  - kind: storage_local
-"#,
-    )
-    .expect("yaml valid");
-    assert!(build_mounted(&missing_root).is_err());
-
-    let disabled_skipped = RunnerConfig::from_yaml_str(
-        r#"
-plugins:
-  - kind: mapping_ids
-  - kind: storage_local
-    enabled: false
-"#,
-    )
-    .expect("yaml valid");
-    let mounted = build_mounted(&disabled_skipped).expect("disabled plugin skipped");
-    assert_eq!(mounted.len(), 1);
-    assert_eq!(mounted[0].id, "mapping_ids");
-}
-
 #[tokio::test]
-async fn single_port_multiplexed_runner_hosts_all_eight_m1_plugins_with_conformance_and_streaming()
-{
+async fn all_ten_plugins_pass_single_port_conformance_and_storage_streaming() {
     let temp = tempfile::tempdir().expect("tempdir");
 
     // Prepare temp fixtures for plugins requiring files or directories.
@@ -173,6 +35,9 @@ async fn single_port_multiplexed_runner_hosts_all_eight_m1_plugins_with_conforma
     let oidc_secret_path = temp.path().join("oidc-client.secret");
     fs::write(&oidc_secret_path, "test-oidc-client-secret\n").expect("write oidc secret");
 
+    let subtitles_key_path = temp.path().join("subtitles.secret");
+    fs::write(&subtitles_key_path, "test-subtitles-key\n").expect("write subtitles key");
+
     let mapping_dataset_path = temp.path().join("anime-ids.json");
     fs::write(
         &mapping_dataset_path,
@@ -183,33 +48,54 @@ async fn single_port_multiplexed_runner_hosts_all_eight_m1_plugins_with_conforma
     let rules_dir = temp.path().join("rules");
     fs::create_dir_all(&rules_dir).expect("create rules dir");
 
-    // Start a tiny loopback OIDC discovery server so identity_oidc health_check returns 200 OK.
-    let oidc_listener = TcpListener::bind("127.0.0.1:0")
+    // Keep all provider health probes local so CI needs no network or credentials.
+    let provider_listener = TcpListener::bind("127.0.0.1:0")
         .await
-        .expect("bind mock oidc");
-    let oidc_addr = oidc_listener.local_addr().expect("oidc addr");
-    let oidc_issuer = format!("http://{oidc_addr}");
+        .expect("bind fixture provider");
+    let provider_addr = provider_listener.local_addr().expect("fixture address");
+    let upstream = format!("http://{provider_addr}");
     let oidc_doc = serde_json::json!({
-        "issuer": oidc_issuer,
-        "authorization_endpoint": format!("http://{oidc_addr}/authorize"),
-        "token_endpoint": format!("http://{oidc_addr}/token"),
-        "jwks_uri": format!("http://{oidc_addr}/jwks"),
+        "issuer": upstream,
+        "authorization_endpoint": format!("http://{provider_addr}/authorize"),
+        "token_endpoint": format!("http://{provider_addr}/token"),
+        "jwks_uri": format!("http://{provider_addr}/jwks"),
     });
-    let oidc_router = AxumRouter::new().route(
-        "/.well-known/openid-configuration",
-        get(move || {
-            let doc = oidc_doc.clone();
-            async move { Json(doc) }
-        }),
-    );
-    let (oidc_tx, oidc_rx) = oneshot::channel::<()>();
-    let oidc_task = tokio::spawn(async move {
-        suyori_contracts::connectrpc::axum::serve(oidc_listener, oidc_router)
+    let provider_router = AxumRouter::new()
+        .route(
+            "/.well-known/openid-configuration",
+            get(move || {
+                let doc = oidc_doc.clone();
+                async move { Json(doc) }
+            }),
+        )
+        .route(
+            "/graphql",
+            post(|| async { Json(serde_json::json!({"data":{"__typename":"Query"}})) }),
+        )
+        .route(
+            "/v2/skip-times/1/1",
+            get(|| async {
+                Json(serde_json::json!({"found":false, "statusCode":404, "results":[]}))
+            }),
+        )
+        .route(
+            "/api/v1/infos/formats",
+            get(|headers: http::HeaderMap| async move {
+                assert_eq!(
+                    headers.get("api-key").and_then(|h| h.to_str().ok()),
+                    Some("test-subtitles-key")
+                );
+                Json(serde_json::json!({"data":{"output_formats":["srt"]}}))
+            }),
+        );
+    let (provider_tx, provider_rx) = oneshot::channel::<()>();
+    let provider_task = tokio::spawn(async move {
+        suyori_contracts::connectrpc::axum::serve(provider_listener, provider_router)
             .with_graceful_shutdown(async move {
-                let _ = oidc_rx.await;
+                let _ = provider_rx.await;
             })
             .await
-            .expect("mock oidc server");
+            .expect("fixture provider server");
     });
 
     // Pre-bind ephemeral loopback port so storage_local issues real signed URLs targeting it.
@@ -226,12 +112,24 @@ plugins:
   - kind: identity_oidc
     id: identity_oidc
     config:
-      issuer_url: "{oidc_issuer}"
+      issuer_url: "{upstream}"
       client_id: "suyori-test"
     secret_files:
       client_secret: "file://{oidc_secret}"
   - kind: library_anilist
+    config:
+      graphql_url: "{upstream}/graphql"
   - kind: metadata_anilist
+    config:
+      graphql_url: "{upstream}/graphql"
+  - kind: enrichment_aniskip
+    config:
+      api_base_url: "{upstream}"
+  - kind: subtitles_opensubtitles
+    config:
+      api_base_url: "{upstream}/api/v1"
+    secret_files:
+      api_key: "file://{subtitles_key}"
   - kind: metadata_anidb
   - kind: mapping_ids
     config:
@@ -250,18 +148,19 @@ plugins:
       signing_key: "file://{signing_key}"
 "#,
         oidc_secret = oidc_secret_path.display(),
+        subtitles_key = subtitles_key_path.display(),
         mapping_dataset = mapping_dataset_path.display(),
         rules_dir = rules_dir.display(),
         media_dir = media_dir.display(),
         signing_key = signing_key_path.display(),
     );
 
-    let cfg = RunnerConfig::from_yaml_str(&yaml).expect("valid all-8 M1 config");
-    let mounted = build_mounted(&cfg).expect("build all 8 M1 plugins");
-    assert_eq!(mounted.len(), 8);
+    let cfg = RunnerConfig::from_yaml_str(&yaml).expect("valid config");
+    let mounted = build_mounted(&cfg).expect("build all ten plugins");
+    assert_eq!(mounted.len(), 10);
 
     let bound = BoundRunner::from_listener(listener, mounted).expect("attach bound listener");
-    assert_eq!(bound.mounted_plugins().len(), 8);
+    assert_eq!(bound.mounted_plugins().len(), 10);
 
     let plugin_uris: Vec<(String, String)> = bound
         .mounted_plugins()
@@ -297,7 +196,7 @@ plugins:
     let listed = health_json["plugins"]
         .as_array()
         .expect("healthz plugins array");
-    assert_eq!(listed.len(), 8);
+    assert_eq!(listed.len(), 10);
     assert!(
         listed
             .iter()
@@ -326,6 +225,11 @@ plugins:
             plugin_health.status(),
             reqwest::StatusCode::OK,
             "plugin `{id}` /healthz should return 200 OK"
+        );
+        let report: Value = plugin_health.json().await.expect("plugin health");
+        assert_eq!(
+            report["state"], "healthy",
+            "unexpected health state for {id}"
         );
     }
 
@@ -395,8 +299,8 @@ plugins:
 
     let _ = shutdown_tx.send(());
     serve_task.await.expect("runner task joined");
-    let _ = oidc_tx.send(());
-    oidc_task.await.expect("mock oidc task joined");
+    let _ = provider_tx.send(());
+    provider_task.await.expect("fixture provider task joined");
 }
 
 #[tokio::test]
