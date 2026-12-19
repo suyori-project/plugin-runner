@@ -1,6 +1,7 @@
 //! Typed YAML + environment configuration helpers for mounted plugins.
 
 mod core_plugins;
+mod enrichment;
 mod media_plugins;
 
 use std::collections::BTreeMap;
@@ -14,6 +15,7 @@ pub(crate) use core_plugins::{
     build_library_anilist_config, build_metadata_anidb_config, build_metadata_anilist_config,
     build_oidc_config,
 };
+pub(crate) use enrichment::{build_aniskip_config, build_opensubtitles_config};
 pub(crate) use media_plugins::{
     build_intel_rules_config, build_mapping_ids_config, build_source_http_config,
     build_storage_local_config,
@@ -26,11 +28,12 @@ pub(crate) fn resolve_secret_uri(
     config_key: &str,
     env_key: &str,
 ) -> Result<Option<String>, RunnerError> {
+    let configured = opt_file_uri(plugin_id, &entry.config, config_key)?;
     if let Some(uri) = entry.secret_files.get(secret_key) {
         validate_file_uri(plugin_id, secret_key, uri)?;
         return Ok(Some(uri.trim().to_owned()));
     }
-    if let Some(uri) = opt_file_uri(plugin_id, &entry.config, config_key)? {
+    if let Some(uri) = configured {
         return Ok(Some(uri));
     }
     if let Some(uri) = env_non_empty(env_key) {

@@ -5,9 +5,10 @@ use suyori_plugin_sdk::axum;
 use crate::RunnerError;
 use crate::config::{OfficialPluginKind, RunnerConfig, RunnerPluginEntry};
 use crate::mount_config::{
-    build_intel_rules_config, build_library_anilist_config, build_mapping_ids_config,
-    build_metadata_anidb_config, build_metadata_anilist_config, build_oidc_config,
-    build_source_http_config, build_storage_local_config,
+    build_aniskip_config, build_intel_rules_config, build_library_anilist_config,
+    build_mapping_ids_config, build_metadata_anidb_config, build_metadata_anilist_config,
+    build_oidc_config, build_opensubtitles_config, build_source_http_config,
+    build_storage_local_config,
 };
 
 /// A pre-built plugin Axum router paired with its mount identifier.
@@ -96,6 +97,16 @@ fn build_plugin_router(entry: &RunnerPluginEntry) -> Result<axum::Router, Runner
             let cfg = build_mapping_ids_config(entry)?;
             suyori_plugin_mapping_ids::try_build_axum_router(cfg)
                 .map_err(|e| map_err(e.to_string()))
+        }
+        OfficialPluginKind::EnrichmentAniskip => {
+            let cfg = build_aniskip_config(entry)?;
+            Ok(suyori_plugin_enrichment_aniskip::build_axum_router(cfg))
+        }
+        OfficialPluginKind::SubtitlesOpensubtitles => {
+            let cfg = build_opensubtitles_config(entry)?;
+            Ok(suyori_plugin_subtitles_opensubtitles::build_axum_router(
+                cfg,
+            ))
         }
         OfficialPluginKind::IntelRules => {
             let cfg = build_intel_rules_config(entry)?;

@@ -18,7 +18,7 @@ pub const ENV_LISTEN_ADDR: &str = "SUYORI_LISTEN_ADDR";
 /// Maximum length for a mounted plugin path segment identifier.
 const MAX_MOUNT_ID_LEN: usize = 64;
 
-/// Verified Milestone 1 official public plugin kinds mountable by `suyori-plugin-runner`.
+/// Official public plugin kinds mountable by `suyori-plugin-runner`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum OfficialPluginKind {
@@ -32,6 +32,10 @@ pub enum OfficialPluginKind {
     MetadataAnidb,
     /// External ID and episode-offset mapping plugin.
     MappingIds,
+    /// AniSkip episode intro and outro segments.
+    EnrichmentAniskip,
+    /// OpenSubtitles subtitle search and download.
+    SubtitlesOpensubtitles,
     /// Declarative release scoring rule-pack intelligence plugin.
     IntelRules,
     /// Generic HTTP/HTTPS direct media source plugin.
@@ -49,6 +53,8 @@ impl OfficialPluginKind {
             Self::MetadataAnilist => "metadata_anilist",
             Self::MetadataAnidb => "metadata_anidb",
             Self::MappingIds => "mapping_ids",
+            Self::EnrichmentAniskip => suyori_plugin_enrichment_aniskip::PLUGIN_ID,
+            Self::SubtitlesOpensubtitles => suyori_plugin_subtitles_opensubtitles::PLUGIN_ID,
             Self::IntelRules => "intel_rules",
             Self::SourceHttp => "source_http",
             Self::StorageLocal => "storage_local",
@@ -58,6 +64,7 @@ impl OfficialPluginKind {
 
 /// Single mounted plugin entry inside [`RunnerConfig`].
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct RunnerPluginEntry {
     /// Official public plugin kind to mount.
     pub kind: OfficialPluginKind,
@@ -91,6 +98,7 @@ impl RunnerPluginEntry {
 
 /// Top-level declarative `suyori-plugin-runner` configuration.
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct RunnerConfig {
     /// Single multiplexed TCP bind address (defaults to `0.0.0.0:50051`).
     #[serde(default = "default_listen_addr")]

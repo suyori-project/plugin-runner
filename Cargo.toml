@@ -16,16 +16,18 @@ path = "src/main.rs"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 serde_norway = "0.9"
-suyori-contracts = { version = "0.1.0", git = "https://github.com/suyori-project/sdk-rust", rev = "c7f72816f6ce3ec745e1b253f5556c906921129f", features = ["axum"] }
-suyori-plugin-identity-oidc = { version = "0.1.0", git = "https://github.com/suyori-project/plugin-identity-oidc", rev = "3ac215f2e1df7692d9055bc4566c3beeacc4e8b9" }
-suyori-plugin-intel-rules = { version = "0.1.0", git = "https://github.com/suyori-project/plugin-intel-rules", rev = "32e43df559c98ca207aaf9a272aa0d84a0a93169" }
-suyori-plugin-library-anilist = { version = "0.1.0", git = "https://github.com/suyori-project/plugin-library-anilist", rev = "832ea16e30972585a0a62b0d2c1a78b6230d3c13" }
-suyori-plugin-mapping-ids = { version = "0.1.0", git = "https://github.com/suyori-project/plugin-mapping-ids", rev = "ace258d448ba6cde26aae52aca189f62e2088e40" }
-suyori-plugin-metadata-anidb = { version = "0.1.0", git = "https://github.com/suyori-project/plugin-metadata-anidb", rev = "d34f44b0107951f8b5ec24b4f90a9b268be2ebe2" }
-suyori-plugin-metadata-anilist = { version = "0.1.0", git = "https://github.com/suyori-project/plugin-metadata-anilist", rev = "4ad7a1f765ec4bd08c8c89aa23fc0d8a8a10c82c" }
-suyori-plugin-sdk = { version = "0.1.0", git = "https://github.com/suyori-project/sdk-rust", rev = "c7f72816f6ce3ec745e1b253f5556c906921129f" }
-suyori-plugin-source-http = { version = "0.1.0", git = "https://github.com/suyori-project/plugin-source-http", rev = "d21ccf68788cfcb4554a66bcae9f0f19fb6a056f" }
-suyori-plugin-storage-local = { version = "0.1.0", git = "https://github.com/suyori-project/plugin-storage-local", rev = "a4c9ddf18738363e5b5902184ca73969b5341a90" }
+suyori-contracts = { version = "0.1.0", git = "https://github.com/suyori-project/sdk-rust", rev = "706f8c5fb770a03749eb78b8d5dd9d7991fd05d8", features = ["axum"] }
+suyori-plugin-enrichment-aniskip = { version = "0.1.0", git = "https://github.com/suyori-project/plugin-enrichment-aniskip", rev = "029fc2c4fb7ac48c88ed0c620f3aaa4e3b5aa8e9" }
+suyori-plugin-identity-oidc = { version = "0.1.0", git = "https://github.com/suyori-project/plugin-identity-oidc", rev = "b06f809a8848fa22fe87a26008af1f886fb9d9ba" }
+suyori-plugin-intel-rules = { version = "0.1.0", git = "https://github.com/suyori-project/plugin-intel-rules", rev = "8ac2ffd98ff294dc34b1339457a6949ec5c28ec9" }
+suyori-plugin-library-anilist = { version = "0.1.0", git = "https://github.com/suyori-project/plugin-library-anilist", rev = "4a67f20c2bf4157d5c9f27c9b363074dbb1a4cb0" }
+suyori-plugin-mapping-ids = { version = "0.1.0", git = "https://github.com/suyori-project/plugin-mapping-ids", rev = "f3dfc6cc639f710d77c3dc684cedfd88076f3797" }
+suyori-plugin-metadata-anidb = { version = "0.1.0", git = "https://github.com/suyori-project/plugin-metadata-anidb", rev = "b6656a88717187577b1a0ce49e2c1ff1636ffd97" }
+suyori-plugin-metadata-anilist = { version = "0.1.0", git = "https://github.com/suyori-project/plugin-metadata-anilist", rev = "8229269b6428f74d4eec9a574070b6733ac920cf" }
+suyori-plugin-sdk = { version = "0.1.0", git = "https://github.com/suyori-project/sdk-rust", rev = "706f8c5fb770a03749eb78b8d5dd9d7991fd05d8" }
+suyori-plugin-source-http = { version = "0.1.0", git = "https://github.com/suyori-project/plugin-source-http", rev = "857949a8a57e28f8ff12a9815febe5dfe67a8d56" }
+suyori-plugin-storage-local = { version = "0.1.0", git = "https://github.com/suyori-project/plugin-storage-local", rev = "1590f3e6094097ba9c0ceff5823060a6ab9a8253" }
+suyori-plugin-subtitles-opensubtitles = { version = "0.1.0", git = "https://github.com/suyori-project/plugin-subtitles-opensubtitles", rev = "b5d08294f479e9f5888cf382287d5137a97e7cc5" }
 thiserror = "2"
 tokio = { version = "1", features = ["macros", "net", "rt-multi-thread", "signal"] }
 tracing = "0.1"

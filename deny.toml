@@ -28,6 +28,7 @@ unknown-git = "deny"
 allow-registry = ["https://github.com/rust-lang/crates.io-index"]
 allow-git = [
     "https://github.com/suyori-project/sdk-rust",
+    "https://github.com/suyori-project/plugin-enrichment-aniskip",
     "https://github.com/suyori-project/plugin-identity-oidc",
     "https://github.com/suyori-project/plugin-library-anilist",
     "https://github.com/suyori-project/plugin-metadata-anilist",
@@ -36,4 +37,5 @@ allow-git = [
     "https://github.com/suyori-project/plugin-intel-rules",
     "https://github.com/suyori-project/plugin-source-http",
     "https://github.com/suyori-project/plugin-storage-local",
+    "https://github.com/suyori-project/plugin-subtitles-opensubtitles",
 ]
