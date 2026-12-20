@@ -14,6 +14,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+from identity_rpc import Identity
 from news_rpc import exercise_news, prepare
 from provider_rpc import PROVIDERS, SHARED_FILES, exercise
 
@@ -55,7 +56,7 @@ class Runner:
         receiver = "https://receiver.example.org/" + secrets.token_hex(12)
         (self.mount / "receiver_url").write_text(receiver)
         self.secrets = [receiver]
-        for field in (*SHARED_FILES, "news_user", "news_pass", "receiver_key"):
+        for field in (*SHARED_FILES, "news_user", "news_pass", "receiver_key", "scim_grant"):
             value = secrets.token_hex(24)
             (self.mount / field).write_text(value + "\n")
             self.secrets.append(value)
@@ -228,6 +229,7 @@ class Runner:
         return revision
 
     def test(self):
+        identity = Identity(self)
         with self.start(default=True):
             for plugin in sorted(ALL - DEFAULT):
                 try:
@@ -241,6 +243,7 @@ class Runner:
             with self.providers():
                 self.conformance()
                 revision = self.playback()
+                identity.provision()
             for plugin in sorted(PROVIDERS | {SKIP, SUBS, "source_nntp", "presence_discord"}):
                 assert self.health(plugin) == "HEALTH_STATE_UNHEALTHY", plugin
                 try:
@@ -259,6 +262,9 @@ class Runner:
         with self.start(offline=True), self.providers():
             self.conformance()
             assert self.playback() == revision
+            identity.check_after_restart()
+        with self.start(offline=True), self.providers():
+            identity.check_deletion()
         print("Provider outage and recovery, offline restart and cache persistence passed", flush=True)
 
 
