@@ -19,6 +19,57 @@ The [bundled configuration](config/plugin-runner.default.yaml) starts seven plug
 | `identity_oidc` | Opt in | Set the issuer, client ID and secret file. |
 | `storage_local` | Opt in | Mount a read-only media root and a signing key file. |
 | `subtitles_opensubtitles` | Opt in | Mount an OpenSubtitles API key file. Login also requires both username and password files. |
+| `metadata_tmdb`, `metadata_tvdb` | Opt in | Mount a separate `api_key` file for each service. TVDB accepts an additional `pin` file. |
+| `library_simkl`, `library_trakt`, `library_mal` | Opt in | Supply an OAuth client ID for each service and a client secret for Simkl or a confidential MyAnimeList application. |
+| `indexer_prowlarr` | Opt in | Configure `base_url` and mount an `api_key` file. |
+| `indexer_torznab`, `indexer_newznab` | Opt in | Configure the full API `endpoint` and mount an `api_key` file for each service. |
+
+### Provider settings
+
+Add the desired entries to your YAML file. Omit an entry or set `enabled: false` to disable it. The runner skips disabled entries before checking credentials or reserving mount IDs. Unknown settings, invalid endpoints or missing required files on an enabled plugin prevent startup.
+
+```yaml
+plugins:
+  - kind: metadata_tmdb
+    config:
+      auth_mode: bearer
+      language: en-US
+    secret_files:
+      api_key: file:///run/secrets/tmdb
+  - kind: library_simkl
+    secret_files:
+      client_id: file:///run/secrets/simkl_id
+      client_secret: file:///run/secrets/simkl_secret
+  - kind: indexer_torznab
+    config:
+      endpoint: https://indexer.example.org/1/api
+      categories: [5040]
+      timeout_ms: 15000
+    secret_files:
+      api_key: file:///run/secrets/indexer
+```
+
+Use absolute `file:///` references in `secret_files`. Each of these eight providers also accepts a file reference under `config` with a `_file` suffix, such as `api_key_file`. Choose one form per field. Credentials belong in mounted files, separate from endpoint URLs. Explicit settings take precedence over the plugin's environment defaults. All eight accept a positive `timeout_ms`.
+
+For OIDC and the library plugins you can use `config.client_id` for public IDs, `config.client_id_file` or `secret_files.client_id`. Per-profile access tokens arrive through the library RPCs. Trakt uses public-client PKCE and supports an exact HTTPS `oauth_redirect_uri`. For custom endpoints, the trackers support `api_base` and either `oauth_authorize_url` and `oauth_token_url` (Simkl and Trakt) or `oauth_base` (MyAnimeList).
+
+TMDB accepts `api_base`, `image_base`, `language` and `auth_mode` (`auto`, `bearer` or `api_key`). TVDB accepts `api_base` and `token_ttl_secs`. Prowlarr accepts `indexer_ids`. Torznab and Newznab accept `indexer_name` and `categories`. Use lists of positive integers for IDs and categories. All three indexers accept `max_payload_bytes`.
+
+### Release rules
+
+With no custom sources, `intel_rules` loads all four bundled packs. Setting a custom directory, file list or URL list selects those sources alone. To use local rules alongside shipped packs, choose the bundles explicitly.
+
+```yaml
+plugins:
+  - kind: intel_rules
+    config:
+      rule_packs_dir: /etc/suyori/rules
+      bundled_packs: [anime-quality, movies-trash, shows-trash, tv-safe-compat]
+      refresh_interval_secs: 900
+      cache_dir: /var/cache/suyori/rules
+```
+
+Use `rule_pack_paths` for individual files or `rule_pack_urls` for public HTTPS sources. See [rule pack configuration](https://github.com/suyori-project/plugin-intel-rules) for source checks and SHA-256 pins. Give the cache a separate writable directory. A custom directory with no rules and no selected bundles leaves the plugin unhealthy.
 
 ### Playback and subtitle settings
 
@@ -62,14 +113,9 @@ cargo test --workspace --locked
 cargo deny check
 ```
 
-The container test needs Python 3, Podman, a Node fixture image and access to a pinned public Fribb dataset. It generates temporary credentials and runs provider fixtures inside the runner's network namespace. It checks the stock configuration, all ten mounts, ID resolution, intro timing, subtitle download, provider outage and recovery, and restart with an offline mapping feed.
+The container suite requires Python 3, Docker or Podman and access to the pinned Node image and public Fribb dataset. Run `./tests/container.sh` with Docker or `CONTAINER_RUNTIME=podman ./tests/container.sh` with Podman.
 
-```bash
-podman build -t localhost/suyori-plugin-runner:test .
-python3 tests/container_runner.py localhost/suyori-plugin-runner:test
-```
-
-Use `--engine docker` with an image built by Docker.
+The suite builds the production image and checks its seven stock mounts, then verifies all 18 mounts with [loopback fixtures](tests/fixtures/README.md). It exercises metadata, tracker lists, release search and payloads, rule selection, ID resolution, intro timing and subtitle download. It repeats the checks after a provider outage and after a restart with the mapping feed offline.
 
 ## Further reading
 

@@ -1,6 +1,11 @@
 //! Plugin initialization and Axum router construction for enabled official plugins.
 
-use suyori_plugin_sdk::axum;
+use crate::mount_config;
+use std::sync::Arc;
+use suyori_contracts::suyori::plugin::v1::{
+    IndexerPluginService, IndexerPluginServiceExt, LibraryPluginService, LibraryPluginServiceExt,
+};
+use suyori_plugin_sdk::{PluginLifecycle, PluginServer, axum};
 
 use crate::RunnerError;
 use crate::config::{OfficialPluginKind, RunnerConfig, RunnerPluginEntry};
@@ -84,6 +89,30 @@ fn build_plugin_router(entry: &RunnerPluginEntry) -> Result<axum::Router, Runner
             let cfg = build_library_anilist_config(entry)?;
             Ok(suyori_plugin_library_anilist::build_axum_router(cfg))
         }
+        OfficialPluginKind::MetadataTmdb => Ok(suyori_plugin_metadata_tmdb::build_axum_router(
+            mount_config::tmdb(entry)?,
+        )),
+        OfficialPluginKind::MetadataTvdb => Ok(suyori_plugin_metadata_tvdb::build_axum_router(
+            mount_config::tvdb(entry)?,
+        )),
+        OfficialPluginKind::LibrarySimkl => Ok(library(
+            suyori_plugin_library_simkl::SimklLibraryPlugin::new(mount_config::simkl(entry)?),
+        )),
+        OfficialPluginKind::LibraryTrakt => Ok(library(
+            suyori_plugin_library_trakt::TraktLibraryPlugin::new(mount_config::trakt(entry)?),
+        )),
+        OfficialPluginKind::LibraryMal => Ok(library(
+            suyori_plugin_library_mal::MalLibraryPlugin::new(mount_config::mal(entry)?),
+        )),
+        OfficialPluginKind::IndexerProwlarr => Ok(indexer(
+            suyori_plugin_indexer_prowlarr::ProwlarrPlugin::new(mount_config::prowlarr(entry)?),
+        )),
+        OfficialPluginKind::IndexerTorznab => Ok(indexer(
+            suyori_plugin_indexer_torznab::TorznabPlugin::new(mount_config::torznab(entry)?),
+        )),
+        OfficialPluginKind::IndexerNewznab => Ok(indexer(
+            suyori_plugin_indexer_newznab::NewznabPlugin::new(mount_config::newznab(entry)?),
+        )),
         OfficialPluginKind::MetadataAnilist => {
             let cfg = build_metadata_anilist_config(entry)?;
             Ok(suyori_plugin_metadata_anilist::build_axum_router(cfg))
@@ -123,4 +152,18 @@ fn build_plugin_router(entry: &RunnerPluginEntry) -> Result<axum::Router, Runner
             Ok(suyori_plugin_storage_local::build_axum_router(cfg))
         }
     }
+}
+
+// Register lifecycle and category methods on the same instance so that credentials,
+// caches and upstream health state stay scoped to this mount.
+fn library<P: LibraryPluginService + PluginLifecycle + Clone>(plugin: P) -> axum::Router {
+    PluginServer::with_lifecycle(plugin.clone())
+        .register(|router| Arc::new(plugin).register(router))
+        .into_axum_router()
+}
+
+fn indexer<P: IndexerPluginService + PluginLifecycle + Clone>(plugin: P) -> axum::Router {
+    PluginServer::with_lifecycle(plugin.clone())
+        .register(|router| Arc::new(plugin).register(router))
+        .into_axum_router()
 }

@@ -1,4 +1,5 @@
-// Test-only loopback origins for ten-plugin container conformance.
+// Test-only loopback origins for the runner's container conformance tests.
+import { providers } from "./providers.mjs";
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 
@@ -36,6 +37,7 @@ createServer(async (req, res) => {
     res.writeHead(200, { "content-type": "text/plain" });
     return res.end(subtitle);
   }
+  if (!pathname.startsWith("/api/v1/")) return providers(req, res, origin, secret, send);
   if (req.headers["api-key"] !== secret("api_key") ||
       req.headers["user-agent"] !== "Runner-Subtitles") return send(403, {});
   let body = "";

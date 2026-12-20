@@ -5,7 +5,6 @@ import base64
 import contextlib
 import json
 import os
-from pathlib import Path
 import secrets
 import shutil
 import subprocess
@@ -13,17 +12,25 @@ import tempfile
 import time
 import urllib.error
 import urllib.request
+from pathlib import Path
 
+from provider_rpc import PROVIDERS, SHARED_FILES, exercise
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 SKIP = "enrichment_aniskip"
 SUBS = "subtitles_opensubtitles"
 DEFAULT = {
-    "library_anilist", "metadata_anilist", "metadata_anidb", "source_http",
-    "intel_rules", "mapping_ids", SKIP,
+    "library_anilist",
+    "metadata_anilist",
+    "metadata_anidb",
+    "source_http",
+    "intel_rules",
+    "mapping_ids",
+    SKIP,
 }
-ALL = DEFAULT | {"identity_oidc", "storage_local", SUBS}
+ALL = DEFAULT | {"identity_oidc", "storage_local", SUBS} | PROVIDERS
+NODE = "docker.io/library/node@sha256:315dfd2667ee8871f17e3ff68ceb3712a85c42f50356853103d1d341e7b5fb70"
 
 
 class Runner:
@@ -36,7 +43,7 @@ class Runner:
         shutil.copytree(FIXTURES, self.mount)
         (self.mount / "media").mkdir()
         self.secrets = []
-        for field in ("api_key", "username", "password", "session", "client_secret", "signing_key"):
+        for field in SHARED_FILES:
             value = secrets.token_hex(24)
             (self.mount / field).write_text(value + "\n")
             self.secrets.append(value)
@@ -88,15 +95,25 @@ class Runner:
     def providers(self):
         # The fixture shares only the runner's loopback. No host provider ports are exposed.
         fixture = self.command(
-            "run", "-d", *self.flags, "--network", "container:" + self.cid,
-            "-v", f"{self.mount}:/fixture:ro", "docker.io/library/node:24-alpine",
-            "node", "/fixture/provider.mjs",
+            "run",
+            "-d",
+            *self.flags,
+            "--network",
+            "container:" + self.cid,
+            "-v",
+            f"{self.mount}:/fixture:ro",
+            NODE,
+            "node",
+            "/fixture/provider.mjs",
         ).splitlines()[-1]
         try:
             self.wait_for(lambda: self.health(SUBS), lambda state: state == "HEALTH_STATE_HEALTHY")
             yield
         finally:
-            self.command("rm", "-f", fixture)
+            try:
+                self.check_redaction(self.command("logs", fixture))
+            finally:
+                self.command("rm", "-f", fixture)
 
     def request(self, path, body=None):
         headers = {"Content-Type": "application/json", "Connect-Protocol-Version": "1"}
@@ -122,7 +139,11 @@ class Runner:
 
     def rpc(self, plugin, method, body=None, service="PluginService"):
         path = f"/plugins/{plugin}/suyori.plugin.v1.{service}/{method}"
-        return self.request(path, body or {})
+        try:
+            return self.request(path, body or {})
+        except urllib.error.HTTPError as exc:
+            self.check_redaction(exc.read().decode())
+            raise AssertionError(f"{plugin} {method} returned HTTP {exc.code}") from None
 
     def health(self, plugin):
         return self.rpc(plugin, "HealthCheck")["state"]
@@ -131,9 +152,11 @@ class Runner:
         self.wait_for(lambda: self.health("mapping_ids"), lambda state: state == "HEALTH_STATE_HEALTHY")
         for plugin in sorted(ALL):
             assert self.rpc(plugin, "GetManifest")["manifest"]["id"] == plugin, plugin
+            assert self.rpc(plugin, "ValidateConfig").get("valid"), plugin
             assert self.health(plugin) == "HEALTH_STATE_HEALTHY", plugin
             assert self.request(f"/plugins/{plugin}/healthz")["state"] == "healthy", plugin
-        print("Ten manifests and ten healthy ConnectRPC and HTTP probes passed", flush=True)
+        print("All 18 manifests and healthy ConnectRPC and HTTP probes passed", flush=True)
+        exercise(self)
 
     def check_mapping(self):
         revision = self.rpc("mapping_ids", "GetDatasetRevision", {}, "MappingPluginService")
@@ -146,17 +169,27 @@ class Runner:
 
     def playback(self):
         revision, mal = self.check_mapping()
-        segments = self.rpc(SKIP, "GetPlaybackSegments", {
-            "media": {"domain": "MEDIA_DOMAIN_ANIME", "externalIds": [mal]},
-            "episode": {"kind": "EPISODE_KIND_REGULAR", "episodeNumber": 2},
-        }, "PlaybackEnrichmentPluginService")["segments"]
+        segments = self.rpc(
+            SKIP,
+            "GetPlaybackSegments",
+            {
+                "media": {"domain": "MEDIA_DOMAIN_ANIME", "externalIds": [mal]},
+                "episode": {"kind": "EPISODE_KIND_REGULAR", "episodeNumber": 2},
+            },
+            "PlaybackEnrichmentPluginService",
+        )["segments"]
         assert segments[0]["kind"] == "MEDIA_SEGMENT_KIND_INTRO"
         assert (segments[0]["startSeconds"], segments[0]["endSeconds"]) == (6.576, 96.576)
         imdb = {"provider": "imdb", "value": "tt0004154", "domain": "MEDIA_DOMAIN_SHOW"}
-        tracks = self.rpc(SUBS, "SearchSubtitles", {
-            "media": {"domain": "MEDIA_DOMAIN_SHOW", "externalIds": [imdb]},
-            "episode": {"seasonNumber": 1, "episodeNumber": 5},
-        }, "SubtitlesPluginService")["tracks"]
+        tracks = self.rpc(
+            SUBS,
+            "SearchSubtitles",
+            {
+                "media": {"domain": "MEDIA_DOMAIN_SHOW", "externalIds": [imdb]},
+                "episode": {"seasonNumber": 1, "episodeNumber": 5},
+            },
+            "SubtitlesPluginService",
+        )["tracks"]
         assert tracks[0]["trackId"] == "os:9443515"
         file = self.rpc(SUBS, "FetchSubtitle", {"trackId": tracks[0]["trackId"]}, "SubtitlesPluginService")
         assert file["format"] == "srt" and b"Test cue" in base64.b64decode(file["payload"])
@@ -165,13 +198,28 @@ class Runner:
 
     def test(self):
         with self.start(default=True):
-            print("Stock configuration started with seven mounts", flush=True)
+            for plugin in sorted(ALL - DEFAULT):
+                try:
+                    self.request(f"/plugins/{plugin}/suyori.plugin.v1.PluginService/GetManifest", {})
+                except urllib.error.HTTPError as exc:
+                    assert exc.code == 404, plugin
+                else:
+                    raise AssertionError(f"unconfigured plugin mounted: {plugin}")
+            print("Stock configuration started with seven mounts and 11 omitted routes", flush=True)
         with self.start():
             with self.providers():
                 self.conformance()
                 revision = self.playback()
-            assert self.health(SKIP) == "HEALTH_STATE_UNHEALTHY"
-            assert self.health(SUBS) == "HEALTH_STATE_UNHEALTHY"
+            for plugin in sorted(PROVIDERS | {SKIP, SUBS}):
+                assert self.health(plugin) == "HEALTH_STATE_UNHEALTHY", plugin
+                try:
+                    self.request(f"/plugins/{plugin}/healthz")
+                except urllib.error.HTTPError as exc:
+                    self.check_redaction(exc.read().decode())
+                    assert exc.code == 503, plugin
+                else:
+                    raise AssertionError(f"outage hidden by HTTP probe for {plugin}")
+            assert self.request("/healthz")["status"] == "ok"
             assert self.check_mapping()[0] == revision
             with self.providers():
                 self.conformance()

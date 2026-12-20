@@ -33,7 +33,7 @@ pub enum RunnerError {
     },
 
     /// Failed parsing runner YAML configuration.
-    #[error("invalid runner YAML configuration: {0}")]
+    #[error("invalid runner YAML configuration at {location}", location = yaml_location(.0))]
     Yaml(#[from] serde_norway::Error),
 
     /// Declarative runner configuration invariant failure.
@@ -61,4 +61,12 @@ pub enum RunnerError {
     /// Runtime server error while serving HTTP/ConnectRPC traffic.
     #[error("runner server failed: {0}")]
     Serve(String),
+}
+
+// Avoid diagnostic strings containing malformed inline credentials.
+fn yaml_location(error: &serde_norway::Error) -> String {
+    error
+        .location()
+        .map(|p| format!("line {}, column {}", p.line(), p.column()))
+        .unwrap_or_else(|| "unknown location".to_owned())
 }

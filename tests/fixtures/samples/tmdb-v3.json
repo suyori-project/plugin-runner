@@ -1,0 +1,34 @@
+{
+  "configuration": {
+    "images": {
+      "secure_base_url": "https://image.tmdb.org/t/p/"
+    }
+  },
+  "movie/{movie_id}": {
+    "id": 11,
+    "title": "Star Wars",
+    "original_language": "en",
+    "origin_country": [
+      "US"
+    ],
+    "genres": [
+      {
+        "id": 12,
+        "name": "Adventure"
+      },
+      {
+        "id": 28,
+        "name": "Action"
+      },
+      {
+        "id": 878,
+        "name": "Science Fiction"
+      }
+    ],
+    "release_date": "1977-05-25",
+    "status": "Released",
+    "vote_average": 8.2,
+    "imdb_id": "tt0076759",
+    "runtime": 121
+  }
+}

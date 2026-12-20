@@ -3,12 +3,15 @@ plugins:
   - kind: identity_oidc
     config:
       issuer_url: http://127.0.0.1:4000
-      client_id: runner
     secret_files:
+      client_id: file:///fixture/oidc_id
       client_secret: file:///fixture/client_secret
   - kind: library_anilist
     config:
       graphql_url: http://127.0.0.1:4000/graphql
+      client_id_file: file:///fixture/anilist_id
+    secret_files:
+      client_secret: file:///fixture/anilist_secret
   - kind: metadata_anilist
     config:
       graphql_url: http://127.0.0.1:4000/graphql
@@ -20,7 +23,45 @@ plugins:
       public_base_url: http://127.0.0.1:50051/plugins/storage_local/files
     secret_files:
       signing_key: file:///fixture/signing_key
+  - kind: metadata_tmdb
+    config: { api_base: "http://127.0.0.1:4000/3", auth_mode: api_key, language: en-US, timeout_ms: 3000 }
+    secret_files: { api_key: "file:///fixture/tmdb_key" }
+  - kind: metadata_tvdb
+    config: { api_base: "http://127.0.0.1:4000/v4", token_ttl_secs: 82800, timeout_ms: 3000 }
+    secret_files: { api_key: "file:///fixture/tvdb_key", pin: "file:///fixture/tvdb_pin" }
+  - kind: library_simkl
+    config:
+      api_base: "http://127.0.0.1:4000/simkl"
+      oauth_authorize_url: "http://127.0.0.1:4000/simkl/oauth/authorize"
+      oauth_token_url: "http://127.0.0.1:4000/simkl/oauth/token"
+    secret_files:
+      client_id: "file:///fixture/simkl_id"
+      client_secret: "file:///fixture/simkl_secret"
+  - kind: library_trakt
+    config:
+      api_base: "http://127.0.0.1:4000/trakt"
+      oauth_authorize_url: "http://127.0.0.1:4000/trakt/oauth/authorize"
+      oauth_token_url: "http://127.0.0.1:4000/trakt/oauth/token"
+      oauth_redirect_uri: "https://client.example.org/auth/callback"
+    secret_files: { client_id: "file:///fixture/trakt_id" }
+  - kind: library_mal
+    config: { api_base: "http://127.0.0.1:4000/mal/v2", oauth_base: "http://127.0.0.1:4000/mal/oauth" }
+    secret_files: { client_id: "file:///fixture/mal_id", client_secret: "file:///fixture/mal_secret" }
+  - kind: indexer_prowlarr
+    config: { base_url: "http://127.0.0.1:4000/gateway", indexer_ids: [1, 2] }
+    secret_files: { api_key: "file:///fixture/prowlarr_key" }
+  - kind: indexer_torznab
+    config: { endpoint: "http://127.0.0.1:4000/gateway/1/api", categories: [5040] }
+    secret_files: { api_key: "file:///fixture/torznab_key" }
+  - kind: indexer_newznab
+    config: { endpoint: "http://127.0.0.1:4000/gateway/2/api", categories: [5040] }
+    secret_files: { api_key: "file:///fixture/newznab_key" }
   - kind: intel_rules
+    config:
+      rule_packs_dir: /fixture/rules
+      bundled_packs: [anime-quality, movies-trash, shows-trash, tv-safe-compat]
+      refresh_interval_secs: 60
+      cache_dir: /cache/rules
   - kind: mapping_ids
     config:
       dataset_urls:
