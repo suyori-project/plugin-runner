@@ -61,7 +61,14 @@ plugins:
   - kind: intel_rules
     config:
       rule_packs_dir: /fixture/rules
-      bundled_packs: [anime-quality, movies-trash, shows-trash, tv-safe-compat]
+      bundled_packs:
+        - anime-quality
+        - movies-trash
+        - shows-trash
+        - tv-safe-compat
+        - quality_balanced
+        - anime_preservation
+        - tv_safe_hdr
       refresh_interval_secs: 60
       cache_dir: /cache/rules
   - kind: mapping_ids

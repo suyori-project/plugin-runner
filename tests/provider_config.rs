@@ -161,6 +161,7 @@ fn rule_pack_sources_are_composable_and_validate_before_loading() {
             "rule_packs_dir: {dir}, bundled_packs: [anime-quality, shows-trash], refresh_interval_secs: 60"
         ),
         "bundled_packs: [movies-trash, tv-safe-compat]".to_owned(),
+        "bundled_packs: [quality_balanced, anime_preservation, tv_safe_hdr]".to_owned(),
     ] {
         let yaml = format!("plugins: [{{kind: intel_rules, config: {{{settings}}}}}]");
         assert_eq!(mount(&yaml).expect("rule packs").len(), 1);

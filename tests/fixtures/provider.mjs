@@ -9,6 +9,7 @@ const secret = name => readFileSync("/fixture/" + name, "utf8").trim();
 startPeers(secret);
 const origin = "http://127.0.0.1:4000";
 const subtitle = "1\n00:00:00,000 --> 00:00:01,500\nTest cue\n";
+const search = JSON.parse(readFileSync("/fixture/samples/opensubtitles-search.json", "utf8"));
 const interval = { startTime: 6.576, endTime: 96.576 };
 
 createServer(async (req, res) => {
@@ -23,7 +24,6 @@ createServer(async (req, res) => {
       token_endpoint: origin + "/token", jwks_uri: origin + "/jwks",
     });
   }
-  if (pathname === "/graphql") return send(200, { data: { __typename: "Query" } });
   if (pathname.startsWith("/v2/skip-times/")) {
     if (req.headers["user-agent"] !== "Runner-AniSkip") return send(400, {});
     if (pathname === "/v2/skip-times/1/1") return send(404, { found: false });
@@ -56,13 +56,27 @@ createServer(async (req, res) => {
     return send(200, { data: { output_formats: ["srt", "webvtt"] } });
   }
   if (pathname === "/api/v1/subtitles" && searchParams.get("parent_imdb_id") === "4154" &&
-      searchParams.get("episode_number") === "5") {
+      searchParams.get("season_number") === "1" && searchParams.get("episode_number") === "5" &&
+      searchParams.get("languages") === "en,fr" && !searchParams.has("query")) {
+    // A repeated file on the second page must not appear twice in the result.
+    const page = searchParams.get("page") ?? "1";
+    if (page !== "1" && page !== "2") return send(400, {});
     return send(200, {
-      page: 1, per_page: 50, total_count: 1, total_pages: 1, data: [
-        { id: "8520224", type: "subtitle", attributes: {
-          language: "fr", files: [{ file_id: 9443515, file_name: "subtitle.srt" }],
-        } },
-      ],
+      ...search, page: Number(page), per_page: 4, total_count: 7, total_pages: 2,
+      data: page === "1" ? search.data.slice(0, 4) : search.data.slice(3),
+    });
+  }
+  if (pathname === "/api/v1/subtitles" && searchParams.get("query") === "orbit.s02e04.mkv" &&
+      searchParams.get("moviehash") === "1234567890abcdef") {
+    const variant = (id, format, match) => ({
+      id: String(id), type: "subtitle", attributes: {
+        language: "ja", release: "Orbit S02E04", moviehash_match: match,
+        files: [{ file_id: id, file_name: "Orbit.S02E04.ja." + format }],
+      },
+    });
+    return send(200, {
+      ...search, total_count: 3,
+      data: [variant(201, "ass", false), variant(202, "srt", true), variant(203, "vtt", false)],
     });
   }
   if (pathname === "/api/v1/download" && req.method === "POST" &&

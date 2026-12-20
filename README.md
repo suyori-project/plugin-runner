@@ -62,14 +62,23 @@ TMDB accepts `api_base`, `image_base`, `language` and `auth_mode` (`auto`, `bear
 
 ### Release rules
 
-With no custom sources, `intel_rules` loads all four bundled packs. Setting a custom directory, file list or URL list selects those sources alone. To use local rules alongside shipped packs, choose the bundles explicitly.
+With no custom sources, `intel_rules` loads four default packs. Three optional packs add signals for release quality (`quality_balanced`), anime audio and subtitle languages (`anime_preservation`) and Dolby Vision compatibility (`tv_safe_hdr`). Core decides how to rank candidates.
+
+Setting a custom directory, file list or URL list selects those sources alone. An explicit `bundled_packs` list replaces the defaults. This example keeps the four defaults alongside the optional packs and local rules.
 
 ```yaml
 plugins:
   - kind: intel_rules
     config:
       rule_packs_dir: /etc/suyori/rules
-      bundled_packs: [anime-quality, movies-trash, shows-trash, tv-safe-compat]
+      bundled_packs:
+        - anime-quality
+        - movies-trash
+        - shows-trash
+        - tv-safe-compat
+        - quality_balanced
+        - anime_preservation
+        - tv_safe_hdr
       refresh_interval_secs: 900
       cache_dir: /var/cache/suyori/rules
 ```
@@ -148,14 +157,16 @@ The stream URL must end in `/plugins/<id>/streams` using your mount ID. Expose o
 
 ```bash
 cargo fmt --all -- --check
-cargo clippy --workspace --all-targets -- -D warnings
+cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo test --workspace --locked
 cargo deny check
 ```
 
 The container suite requires Python 3, OpenSSL, FFmpeg with libx264, Docker or Podman and access to the pinned Node image and public Fribb dataset. Run `./tests/container.sh` with Docker or `CONTAINER_RUNTIME=podman ./tests/container.sh` with Podman.
 
-The suite builds the production image and checks its seven stock mounts, then verifies all 21 mounts with [loopback fixtures](tests/fixtures/README.md). It exercises metadata, tracker lists, release search and payloads, rule selection, ID resolution, intro timing and subtitle download. It verifies that SCIM changes persist across restarts and that the identity plugin reports a storage outage. It checks notification capabilities, the Discord IPC handshake and the signed NNTP route with a generated video spanning two articles. It repeats the checks after a provider outage and after a restart with the mapping feed offline.
+The suite builds the production image and checks its seven stock mounts, then verifies all 21 mounts with [loopback fixtures](tests/fixtures/README.md). It checks airing dates and episode artwork, tracker lists, release search and payloads, Dolby Vision and language signals, ID resolution, intro timing, subtitle ranking and download. It also checks rate limiting, provider isolation, recovery and a restart with the mapping feed offline.
+
+Other checks cover SCIM persistence and storage outages, notification capabilities, the Discord IPC handshake and the signed NNTP route with a generated video spanning two articles.
 
 ## Further reading
 
