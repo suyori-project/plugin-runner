@@ -1,0 +1,9 @@
+pack_id: local-high-definition
+name: Local High Definition
+domain: any
+rules:
+  - signal_key: local_hd
+    tier: preferred
+    score_delta_hint: 7
+    required_attributes:
+      resolution: 1080p

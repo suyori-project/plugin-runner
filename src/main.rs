@@ -1,6 +1,7 @@
 //! `suyori-plugin-runner` entrypoint mounting enabled official public Suyori plugins on one port.
 
 #![forbid(unsafe_code)]
+#![warn(missing_docs)]
 
 use std::path::PathBuf;
 use std::process::ExitCode;

@@ -72,7 +72,18 @@ pub(crate) fn build_intel_rules_config(
     entry: &RunnerPluginEntry,
 ) -> Result<IntelRulesConfig, RunnerError> {
     let id = entry.mount_id();
-    reject_unknown_keys(id, &entry.config, &["rule_packs_dir", "rule_pack_paths"])?;
+    reject_unknown_keys(
+        id,
+        &entry.config,
+        &[
+            "rule_packs_dir",
+            "rule_pack_paths",
+            "rule_pack_urls",
+            "bundled_packs",
+            "refresh_interval_secs",
+            "cache_dir",
+        ],
+    )?;
     reject_unknown_secrets(id, &entry.secret_files, &[])?;
 
     let mut cfg = IntelRulesConfig::from_env().map_err(|e| plugin_err(id, e))?;
@@ -81,6 +92,27 @@ pub(crate) fn build_intel_rules_config(
     }
     if let Some(paths) = opt_string_list(id, &entry.config, "rule_pack_paths")? {
         cfg.rule_pack_paths = paths.into_iter().map(PathBuf::from).collect();
+    }
+    if let Some(urls) = opt_string_list(id, &entry.config, "rule_pack_urls")? {
+        if urls.is_empty() {
+            return Err(plugin_err(
+                id,
+                "rule_pack_urls requires at least one HTTPS URL",
+            ));
+        }
+        cfg.rule_pack_urls = urls;
+    }
+    if let Some(ids) = opt_string_list(id, &entry.config, "bundled_packs")? {
+        if ids.is_empty() {
+            return Err(plugin_err(id, "bundled_packs requires at least one ID"));
+        }
+        cfg.bundled_packs = Some(ids);
+    }
+    if let Some(dir) = opt_string(id, &entry.config, "cache_dir")? {
+        cfg.cache_dir = Some(PathBuf::from(dir));
+    }
+    if let Some(secs) = opt_pos_u64(id, &entry.config, "refresh_interval_secs", None)? {
+        cfg.refresh_interval_secs = secs;
     }
     Ok(cfg)
 }
@@ -207,8 +239,7 @@ pub(crate) fn build_storage_local_config(
         .or(opt_string(id, &entry.config, "public_base_url")?)
         .or_else(|| env_non_empty("SUYORI_STORAGE_URL_BASE"))
     {
-        Url::parse(&url_base)
-            .map_err(|e| plugin_err(id, format!("invalid `url_base` `{url_base}`: {e}")))?;
+        Url::parse(&url_base).map_err(|e| plugin_err(id, format!("invalid `url_base`: {e}")))?;
         cfg.url_base = url_base;
     }
     if let Some(uri) = resolve_secret_uri(

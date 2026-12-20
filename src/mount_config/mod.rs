@@ -2,7 +2,15 @@
 
 mod core_plugins;
 mod enrichment;
+mod indexers;
 mod media_plugins;
+mod metadata;
+mod provider;
+mod trackers;
+
+pub(crate) use indexers::{newznab, prowlarr, torznab};
+pub(crate) use metadata::{tmdb, tvdb};
+pub(crate) use trackers::{mal, simkl, trakt};
 
 use std::collections::BTreeMap;
 

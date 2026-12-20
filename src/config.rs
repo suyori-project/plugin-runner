@@ -26,6 +26,22 @@ pub enum OfficialPluginKind {
     IdentityOidc,
     /// AniList library synchronization plugin.
     LibraryAnilist,
+    /// Simkl public API and OAuth.
+    LibrarySimkl,
+    /// Trakt library synchronization with PKCE.
+    LibraryTrakt,
+    /// MyAnimeList library synchronization.
+    LibraryMal,
+    /// TMDB movie and show metadata, catalog and recommendations.
+    MetadataTmdb,
+    /// TVDB movie and show metadata.
+    MetadataTvdb,
+    /// Prowlarr REST release search.
+    IndexerProwlarr,
+    /// Torznab XML release search.
+    IndexerTorznab,
+    /// Newznab XML release search.
+    IndexerNewznab,
     /// AniList metadata, catalog, and recommendation plugin.
     MetadataAnilist,
     /// AniDB metadata and episode plugin.
@@ -50,6 +66,14 @@ impl OfficialPluginKind {
         match self {
             Self::IdentityOidc => "identity_oidc",
             Self::LibraryAnilist => "library_anilist",
+            Self::LibrarySimkl => suyori_plugin_library_simkl::PLUGIN_ID,
+            Self::LibraryTrakt => suyori_plugin_library_trakt::PLUGIN_ID,
+            Self::LibraryMal => suyori_plugin_library_mal::PLUGIN_ID,
+            Self::MetadataTmdb => suyori_plugin_metadata_tmdb::PLUGIN_ID,
+            Self::MetadataTvdb => suyori_plugin_metadata_tvdb::PLUGIN_ID,
+            Self::IndexerProwlarr => "indexer_prowlarr",
+            Self::IndexerTorznab => "indexer_torznab",
+            Self::IndexerNewznab => "indexer_newznab",
             Self::MetadataAnilist => "metadata_anilist",
             Self::MetadataAnidb => "metadata_anidb",
             Self::MappingIds => "mapping_ids",
@@ -206,9 +230,18 @@ pub(crate) fn validate_file_uri(
 ) -> Result<(), RunnerError> {
     let trimmed = uri.trim();
     match trimmed.strip_prefix("file://") {
-        Some(path) if !path.is_empty() => Ok(()),
+        Some(path)
+            if Path::new(path).is_absolute()
+                && !path.starts_with("//")
+                && path.len() > 1
+                && !path.contains(['?', '#'])
+                && !path.chars().any(char::is_control)
+                && trimmed == uri =>
+        {
+            Ok(())
+        }
         _ => Err(RunnerError::InvalidConfig(format!(
-            "plugin `{plugin_id}` secret field `{field}` must be a non-empty `file://` URI"
+            "plugin `{plugin_id}` secret field `{field}` must be an absolute `file:///` URI"
         ))),
     }
 }

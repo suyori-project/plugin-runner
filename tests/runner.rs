@@ -18,7 +18,7 @@ use tokio::net::TcpListener;
 use tokio::sync::oneshot;
 
 #[tokio::test]
-async fn all_ten_plugins_pass_single_port_conformance_and_storage_streaming() {
+async fn single_port_conformance_custom_rules_and_storage_streaming() {
     let temp = tempfile::tempdir().expect("tempdir");
 
     // Prepare temp fixtures for plugins requiring files or directories.
@@ -47,6 +47,11 @@ async fn all_ten_plugins_pass_single_port_conformance_and_storage_streaming() {
 
     let rules_dir = temp.path().join("rules");
     fs::create_dir_all(&rules_dir).expect("create rules dir");
+    fs::write(
+        rules_dir.join("custom.yaml"),
+        include_str!("fixtures/rules/custom.yaml"),
+    )
+    .expect("install custom rule pack");
 
     // Keep all provider health probes local so CI needs no network or credentials.
     let provider_listener = TcpListener::bind("127.0.0.1:0")
@@ -183,7 +188,7 @@ plugins:
             .expect("runner drained cleanly");
     });
 
-    // 1. Verify runner-level GET /healthz returns 200 OK JSON listing all 8 plugins.
+    // 1. Verify runner-level GET /healthz returns 200 OK JSON listing all enabled plugins.
     let http = reqwest::Client::new();
     let health_resp = http
         .get(format!("http://{addr}/healthz"))
@@ -232,6 +237,15 @@ plugins:
             "unexpected health state for {id}"
         );
     }
+
+    // Existing installations can use a custom pack directory without enabling bundled packs.
+    let packs:Value=http
+        .post(format!("http://{addr}/plugins/intel_rules/suyori.plugin.v1.ReleaseIntelligencePluginService/ListRulePacks"))
+        .header("Connect-Protocol-Version", "1")
+        .json(&serde_json::json!({}))
+        .send().await.expect("list packs").json().await.expect("pack descriptions");
+    assert_eq!(packs["packs"].as_array().expect("pack list").len(), 1);
+    assert_eq!(packs["packs"][0]["packId"], "local-high-definition");
 
     // 3. End-to-end storage_local playback streaming through the multiplexed runner:
     //    ListStorageItems -> GetStorageDirectUrl -> HTTP GET Range: bytes=0-15 -> 206 Partial Content.

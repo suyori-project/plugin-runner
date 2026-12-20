@@ -26,6 +26,7 @@ pub(crate) fn build_oidc_config(
         &[
             "issuer_url",
             "client_id",
+            "client_id_file",
             "client_secret_file",
             "token_auth_method",
             "groups_claim",
@@ -41,14 +42,13 @@ pub(crate) fn build_oidc_config(
     reject_unknown_secrets(
         id,
         &entry.secret_files,
-        &["client_secret", "scim_bearer_token"],
+        &["client_id", "client_secret", "scim_bearer_token"],
     )?;
 
     let issuer_url = opt_string(id, &entry.config, "issuer_url")?
         .or_else(|| env_non_empty("OIDC_ISSUER_URL"))
         .ok_or_else(|| plugin_err(id, "missing required `issuer_url` (or `OIDC_ISSUER_URL`)"))?;
-    let client_id = opt_string(id, &entry.config, "client_id")?
-        .or_else(|| env_non_empty("OIDC_CLIENT_ID"))
+    let client_id = super::provider::client_id(entry, "OIDC")?
         .ok_or_else(|| plugin_err(id, "missing required `client_id` (or `OIDC_CLIENT_ID`)"))?;
 
     let mut cfg = OidcPluginConfig::new(issuer_url, client_id);
@@ -138,6 +138,7 @@ pub(crate) fn build_library_anilist_config(
             "oauth_token_url",
             "oauth_client_id",
             "client_id",
+            "client_id_file",
             "oauth_client_secret_file",
             "client_secret_file",
             "timeout_ms",
@@ -146,9 +147,12 @@ pub(crate) fn build_library_anilist_config(
     reject_unknown_secrets(
         id,
         &entry.secret_files,
-        &["client_secret", "oauth_client_secret"],
+        &["client_id", "client_secret", "oauth_client_secret"],
     )?;
 
+    if let Some(uri) = env_non_empty("ANILIST_CLIENT_SECRET_FILE") {
+        crate::config::validate_file_uri(id, "credential file", &uri)?;
+    }
     let mut cfg = AniListLibraryConfig::from_env().map_err(|e| plugin_err(id, e))?;
     if let Some(url) = opt_string(id, &entry.config, "graphql_url")? {
         cfg.graphql_url = url;
@@ -159,11 +163,15 @@ pub(crate) fn build_library_anilist_config(
     if let Some(url) = opt_string(id, &entry.config, "oauth_token_url")? {
         cfg.oauth_token_url = url;
     }
-    if let Some(cid) = opt_string(id, &entry.config, "oauth_client_id")?.or(opt_string(
-        id,
-        &entry.config,
-        "client_id",
-    )?) {
+    if let Some(id_alias) = opt_string(id, &entry.config, "oauth_client_id")? {
+        if entry.config.contains_key("client_id")
+            || entry.config.contains_key("client_id_file")
+            || entry.secret_files.contains_key("client_id")
+        {
+            return Err(plugin_err(id, "provide one client ID or file"));
+        }
+        cfg.oauth_client_id = Some(id_alias);
+    } else if let Some(cid) = super::provider::client_id(entry, "ANILIST")? {
         cfg.oauth_client_id = Some(cid);
     }
     let secret_override = entry
@@ -196,6 +204,9 @@ pub(crate) fn build_metadata_anilist_config(
     )?;
     reject_unknown_secrets(id, &entry.secret_files, &["access_token"])?;
 
+    if let Some(uri) = env_non_empty("ANILIST_ACCESS_TOKEN_FILE") {
+        crate::config::validate_file_uri(id, "credential file", &uri)?;
+    }
     let mut cfg = AniListMetadataConfig::from_env().map_err(|e| plugin_err(id, e))?;
     if let Some(url) = opt_string(id, &entry.config, "graphql_url")? {
         cfg.graphql_url = url;
@@ -241,6 +252,9 @@ pub(crate) fn build_metadata_anidb_config(
     )?;
     reject_unknown_secrets(id, &entry.secret_files, &["client_name", "client"])?;
 
+    if let Some(uri) = env_non_empty("SUYORI_ANIDB_CLIENT_FILE") {
+        crate::config::validate_file_uri(id, "credential file", &uri)?;
+    }
     let mut cfg = AniDbConfig::from_env().map_err(|e| plugin_err(id, e))?;
     if let Some(url) = opt_string(id, &entry.config, "base_url")? {
         cfg.base_url = url;
