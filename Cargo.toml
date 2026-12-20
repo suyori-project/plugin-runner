@@ -18,7 +18,7 @@ serde_json = "1"
 serde_norway = "0.9"
 suyori-contracts = { version = "0.1.0", git = "https://github.com/suyori-project/sdk-rust", rev = "df54ad80fbcccd8d5822c88670abd6800d824b43", features = ["axum"] }
 suyori-plugin-enrichment-aniskip = { version = "0.1.0", git = "https://github.com/suyori-project/plugin-enrichment-aniskip", rev = "f9661987158865eccd16c6eb0a941d19c028f3ff" }
-suyori-plugin-identity-oidc = { version = "0.1.0", git = "https://github.com/suyori-project/plugin-identity-oidc", rev = "52c38d3fb0c62d44bc412f640ba46dcb0dec4b05" }
+suyori-plugin-identity-oidc = { version = "0.1.0", git = "https://github.com/suyori-project/plugin-identity-oidc", rev = "6f9448c6e5238d7355240b97e09cee1a1e75edf1" }
 suyori-plugin-indexer-newznab = { version = "0.1.0", git = "https://github.com/suyori-project/plugin-indexer-newznab", rev = "fec4fc1613772761dd7a9356a23a9ac0f2ec8f7c" }
 suyori-plugin-indexer-prowlarr = { version = "0.1.0", git = "https://github.com/suyori-project/plugin-indexer-prowlarr", rev = "a34c886effd3dcbe86f4155b28219b19ab920637" }
 suyori-plugin-indexer-torznab = { version = "0.1.0", git = "https://github.com/suyori-project/plugin-indexer-torznab", rev = "605b4120c9b30963e4b44de28836f7d51dc42249" }

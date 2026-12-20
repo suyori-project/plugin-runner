@@ -56,6 +56,8 @@ Use absolute `file:///` references in `secret_files`. Each of these eight provid
 
 For OIDC and the library plugins you can use `config.client_id` for public IDs, `config.client_id_file` or `secret_files.client_id`. Per-profile access tokens arrive through the library RPCs. Trakt uses public-client PKCE and supports an exact HTTPS `oauth_redirect_uri`. For custom endpoints, the trackers support `api_base` and either `oauth_authorize_url` and `oauth_token_url` (Simkl and Trakt) or `oauth_base` (MyAnimeList).
 
+For inbound provisioning, mount the credential at `secret_files.scim_bearer_token` on `identity_oidc`. Set `config.scim_state_file` to a path in a writable persistent directory so Group membership survives restarts. Check the [identity plugin storage requirements](https://github.com/suyori-project/plugin-identity-oidc#provisioning) before sharing that directory across replicas.
+
 TMDB accepts `api_base`, `image_base`, `language` and `auth_mode` (`auto`, `bearer` or `api_key`). TVDB accepts `api_base` and `token_ttl_secs`. Prowlarr accepts `indexer_ids`. Torznab and Newznab accept `indexer_name` and `categories`. Use lists of positive integers for IDs and categories. All three indexers accept `max_payload_bytes`.
 
 ### Release rules
@@ -153,7 +155,7 @@ cargo deny check
 
 The container suite requires Python 3, OpenSSL, FFmpeg with libx264, Docker or Podman and access to the pinned Node image and public Fribb dataset. Run `./tests/container.sh` with Docker or `CONTAINER_RUNTIME=podman ./tests/container.sh` with Podman.
 
-The suite builds the production image and checks its seven stock mounts, then verifies all 21 mounts with [loopback fixtures](tests/fixtures/README.md). It exercises metadata, tracker lists, release search and payloads, rule selection, ID resolution, intro timing and subtitle download. It checks notification capabilities, the Discord IPC handshake and the signed NNTP route with a generated video spanning two articles. It repeats the checks after a provider outage and after a restart with the mapping feed offline.
+The suite builds the production image and checks its seven stock mounts, then verifies all 21 mounts with [loopback fixtures](tests/fixtures/README.md). It exercises metadata, tracker lists, release search and payloads, rule selection, ID resolution, intro timing and subtitle download. It verifies that SCIM changes persist across restarts and that the identity plugin reports a storage outage. It checks notification capabilities, the Discord IPC handshake and the signed NNTP route with a generated video spanning two articles. It repeats the checks after a provider outage and after a restart with the mapping feed offline.
 
 ## Further reading
 

@@ -1719,15 +1719,17 @@ dependencies = [
 [[package]]
 name = "suyori-plugin-identity-oidc"
 version = "0.1.0"
-source = "git+https://github.com/suyori-project/plugin-identity-oidc?rev=52c38d3fb0c62d44bc412f640ba46dcb0dec4b05#52c38d3fb0c62d44bc412f640ba46dcb0dec4b05"
+source = "git+https://github.com/suyori-project/plugin-identity-oidc?rev=6f9448c6e5238d7355240b97e09cee1a1e75edf1#6f9448c6e5238d7355240b97e09cee1a1e75edf1"
 dependencies = [
  "base64 0.22.1",
  "jsonwebtoken",
  "reqwest",
+ "rustix",
  "serde",
  "serde_json",
  "suyori-contracts",
  "suyori-plugin-sdk",
+ "tempfile",
  "thiserror",
  "tokio",
  "tracing",

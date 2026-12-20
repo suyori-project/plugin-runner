@@ -3,8 +3,10 @@ plugins:
   - kind: identity_oidc
     config:
       issuer_url: http://127.0.0.1:4000
+      scim_state_file: /cache/identity/scim.json
     secret_files:
       client_id: file:///fixture/oidc_id
+      scim_bearer_token: file:///fixture/scim_grant
       client_secret: file:///fixture/client_secret
   - kind: library_anilist
     config:
