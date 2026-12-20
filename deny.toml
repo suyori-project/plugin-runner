@@ -43,7 +43,10 @@ allow-git = [
     "https://github.com/suyori-project/plugin-metadata-tmdb",
     "https://github.com/suyori-project/plugin-metadata-tvdb",
     "https://github.com/suyori-project/plugin-intel-rules",
+    "https://github.com/suyori-project/plugin-notify-webhook",
+    "https://github.com/suyori-project/plugin-presence-discord",
     "https://github.com/suyori-project/plugin-source-http",
+    "https://github.com/suyori-project/plugin-source-nntp",
     "https://github.com/suyori-project/plugin-storage-local",
     "https://github.com/suyori-project/plugin-subtitles-opensubtitles",
 ]

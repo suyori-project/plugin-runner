@@ -5,11 +5,13 @@ mod enrichment;
 mod indexers;
 mod media_plugins;
 mod metadata;
+mod opt_in;
 mod provider;
 mod trackers;
 
 pub(crate) use indexers::{newznab, prowlarr, torznab};
 pub(crate) use metadata::{tmdb, tvdb};
+pub(crate) use opt_in::{discord, nntp, webhook};
 pub(crate) use trackers::{mal, simkl, trakt};
 
 use std::collections::BTreeMap;

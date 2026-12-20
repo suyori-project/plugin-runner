@@ -20,6 +20,10 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+      - name: Install media fixture tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends --yes ffmpeg openssl
       - name: Run the production image against loopback providers and a pinned mapping dataset
         run: ./tests/container.sh
 

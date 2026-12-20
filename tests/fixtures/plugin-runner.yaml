@@ -83,3 +83,26 @@ plugins:
       api_key: file:///fixture/api_key
       username: file:///fixture/username
       password: file:///fixture/password
+  - kind: source_nntp
+    config:
+      host: 127.0.0.1
+      port: 4563
+      stream_base_url: https://media.example.org/plugins/source_nntp/streams
+      timeout_ms: 2000
+    secret_files:
+      ca: file:///fixture/news-ca.pem
+      user: file:///fixture/news_user
+      password: file:///fixture/news_pass
+  - kind: notify_webhook
+    config:
+      allowed_host: receiver.example.org
+    secret_files:
+      url: file:///fixture/receiver_url
+      signing_secret: file:///fixture/receiver_key
+  - kind: presence_discord
+    config:
+      application_id: "123456789012345678"
+      user_id: "234567890123456789"
+      profile_id: "cd3ebd75-f9da-47b6-a9f8-8d571df45b60"
+      ipc_path: /ipc/discord-ipc-0
+      timeout_ms: 1500
