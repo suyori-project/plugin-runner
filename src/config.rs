@@ -56,6 +56,12 @@ pub enum OfficialPluginKind {
     IntelRules,
     /// Generic HTTP/HTTPS direct media source plugin.
     SourceHttp,
+    /// NNTP article source with a signed HTTP range route.
+    SourceNntp,
+    /// HMAC-signed notifications to an HTTPS receiver.
+    NotifyWebhook,
+    /// Profile-bound presence over Discord desktop IPC.
+    PresenceDiscord,
     /// Read-only local filesystem media storage plugin.
     StorageLocal,
 }
@@ -81,6 +87,9 @@ impl OfficialPluginKind {
             Self::SubtitlesOpensubtitles => suyori_plugin_subtitles_opensubtitles::PLUGIN_ID,
             Self::IntelRules => "intel_rules",
             Self::SourceHttp => "source_http",
+            Self::SourceNntp => suyori_plugin_source_nntp::PLUGIN_ID,
+            Self::NotifyWebhook => suyori_plugin_notify_webhook::PLUGIN_ID,
+            Self::PresenceDiscord => suyori_plugin_presence_discord::PLUGIN_ID,
             Self::StorageLocal => "storage_local",
         }
     }

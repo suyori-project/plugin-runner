@@ -1,10 +1,12 @@
 // Test-only loopback origins for the runner's container conformance tests.
+import { startPeers } from "./peers.mjs";
 import { providers } from "./providers.mjs";
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 
 process.on("SIGTERM", () => process.exit(0));
 const secret = name => readFileSync("/fixture/" + name, "utf8").trim();
+startPeers(secret);
 const origin = "http://127.0.0.1:4000";
 const subtitle = "1\n00:00:00,000 --> 00:00:01,500\nTest cue\n";
 const interval = { startTime: 6.576, endTime: 96.576 };

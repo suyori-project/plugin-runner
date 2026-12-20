@@ -12,6 +12,9 @@ const KINDS: &[&str] = &[
     "indexer_prowlarr",
     "indexer_torznab",
     "indexer_newznab",
+    "source_nntp",
+    "notify_webhook",
+    "presence_discord",
 ];
 
 fn mount(input: &str) -> Result<Vec<MountedPlugin>, RunnerError> {

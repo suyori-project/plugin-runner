@@ -52,8 +52,8 @@ impl MountedPlugin {
 
 /// Build Axum routers for every enabled plugin declared in [`RunnerConfig`].
 ///
-/// Each plugin loads defaults from its documented environment variables and applies any
-/// declarative `config` and `secret_files` overrides from YAML.
+/// Enabled plugins use the settings and mounted files declared for that entry.
+/// Some providers also support environment defaults, as documented in the README.
 pub fn build_mounted(config: &RunnerConfig) -> Result<Vec<MountedPlugin>, RunnerError> {
     config.validate()?;
     let mut mounted = Vec::new();
@@ -146,6 +146,20 @@ fn build_plugin_router(entry: &RunnerPluginEntry) -> Result<axum::Router, Runner
             let cfg = build_source_http_config(entry)?;
             suyori_plugin_source_http::try_build_axum_router(cfg)
                 .map_err(|e| map_err(e.to_string()))
+        }
+        OfficialPluginKind::SourceNntp => {
+            suyori_plugin_source_nntp::try_build_axum_router(mount_config::nntp(entry)?)
+                .map_err(|e| map_err(e.to_string()))
+        }
+        OfficialPluginKind::NotifyWebhook => Ok(suyori_plugin_notify_webhook::build_server(
+            mount_config::webhook(entry)?,
+        )
+        .into_axum_router()),
+        OfficialPluginKind::PresenceDiscord => {
+            let plugin = suyori_plugin_presence_discord::DiscordPresencePlugin::new(
+                mount_config::discord(entry)?,
+            );
+            Ok(suyori_plugin_presence_discord::server(plugin).into_axum_router())
         }
         OfficialPluginKind::StorageLocal => {
             let cfg = build_storage_local_config(entry)?;

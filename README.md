@@ -23,6 +23,9 @@ The [bundled configuration](config/plugin-runner.default.yaml) starts seven plug
 | `library_simkl`, `library_trakt`, `library_mal` | Opt in | Supply an OAuth client ID for each service and a client secret for Simkl or a confidential MyAnimeList application. |
 | `indexer_prowlarr` | Opt in | Configure `base_url` and mount an `api_key` file. |
 | `indexer_torznab`, `indexer_newznab` | Opt in | Configure the full API `endpoint` and mount an `api_key` file for each service. |
+| `source_nntp` | Opt in | Choose a news server and the client-facing signed stream prefix. |
+| `notify_webhook` | Opt in | Mount the receiver URL and signing key and restrict the destination host. |
+| `presence_discord` | Opt in | Bind a profile to a Discord account and local IPC socket. |
 
 ### Provider settings
 
@@ -100,6 +103,41 @@ AniSkip and OpenSubtitles also accept a `user_agent`. YAML settings override the
 
 For automatic [dataset refresh](https://github.com/suyori-project/plugin-mapping-ids), add `dataset_urls` with public HTTPS URLs and a dedicated writable `cache_dir` under the mapping plugin's `config`. Mount that directory on persistent storage writable by UID 65532. The default `refresh_interval_secs` is 86400. Cached datasets let the runner start during a feed outage.
 
+### News, notifications and presence
+
+These three mounts use only the YAML and files for that entry. Include just the ones you need. Each accepts an optional positive `timeout_ms`.
+
+```yaml
+plugins:
+  - kind: source_nntp
+    config:
+      host: news.example.org
+      stream_base_url: https://media.example.org/plugins/source_nntp/streams
+    secret_files:
+      user: file:///run/secrets/news_user
+      password: file:///run/secrets/news_password
+  - kind: notify_webhook
+    config:
+      allowed_host: receiver.example.org
+    secret_files:
+      url: file:///run/secrets/receiver_url
+      signing_secret: file:///run/secrets/receiver_key
+  - kind: presence_discord
+    config:
+      application_id: "123456789012345678"
+      user_id: "234567890123456789"
+      profile_id: "cd3ebd75-f9da-47b6-a9f8-8d571df45b60"
+      ipc_path: /run/discord/discord-ipc-0
+```
+
+[NNTP](https://github.com/suyori-project/plugin-source-nntp) uses implicit TLS on port 563 by default. Set `port` to change it. Supply both account files or neither. A private news server can use a mounted PEM bundle in `secret_files.ca`. Set `session_ttl_secs` from 1 to 86400 and `probe_sample_segments` from 1 to 3 if needed.
+
+The stream URL must end in `/plugins/<id>/streams` using your mount ID. Expose only that route to media clients through HTTPS. Preserve the signed path, query string and Range header, redact them from logs, and route each session back to the issuing runner. Restarting the runner invalidates outstanding URLs. Keep the ConnectRPC and health endpoints internal.
+
+[Webhook notifications](https://github.com/suyori-project/plugin-notify-webhook) require an HTTPS URL in a file because the receiver path can contain a secret. Set `allowed_host` to the destination hostname. To reach a receiver on an RFC 1918 network, supply one exact DNS name and its dedicated PEM certificate authority in `secret_files.private_ca`. The health probe checks configuration and delivery history without sending a test message.
+
+[Discord presence](https://github.com/suyori-project/plugin-presence-discord) requires a local Unix socket accessible to the runner user. Mount a dedicated directory with just the socket. Use the Discord application's numeric ID, the intended Discord user's numeric ID and the Suyori profile UUID. Replace all three example values. The plugin checks the connected account and reports unhealthy if it cannot reach the expected desktop session. The optional `large_image_key` selects an application asset.
+
 ### Health probes
 
 `GET /healthz` reports listener readiness and lists each mount's ID, kind and path. Check individual providers with `GET /plugins/<id>/healthz` or the ConnectRPC method `/plugins/<id>/suyori.plugin.v1.PluginService/HealthCheck`.
@@ -113,9 +151,9 @@ cargo test --workspace --locked
 cargo deny check
 ```
 
-The container suite requires Python 3, Docker or Podman and access to the pinned Node image and public Fribb dataset. Run `./tests/container.sh` with Docker or `CONTAINER_RUNTIME=podman ./tests/container.sh` with Podman.
+The container suite requires Python 3, OpenSSL, FFmpeg with libx264, Docker or Podman and access to the pinned Node image and public Fribb dataset. Run `./tests/container.sh` with Docker or `CONTAINER_RUNTIME=podman ./tests/container.sh` with Podman.
 
-The suite builds the production image and checks its seven stock mounts, then verifies all 18 mounts with [loopback fixtures](tests/fixtures/README.md). It exercises metadata, tracker lists, release search and payloads, rule selection, ID resolution, intro timing and subtitle download. It repeats the checks after a provider outage and after a restart with the mapping feed offline.
+The suite builds the production image and checks its seven stock mounts, then verifies all 21 mounts with [loopback fixtures](tests/fixtures/README.md). It exercises metadata, tracker lists, release search and payloads, rule selection, ID resolution, intro timing and subtitle download. It checks notification capabilities, the Discord IPC handshake and the signed NNTP route with a generated video spanning two articles. It repeats the checks after a provider outage and after a restart with the mapping feed offline.
 
 ## Further reading
 

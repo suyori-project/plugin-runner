@@ -14,6 +14,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+from news_rpc import exercise_news, prepare
 from provider_rpc import PROVIDERS, SHARED_FILES, exercise
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
@@ -29,7 +30,11 @@ DEFAULT = {
     "mapping_ids",
     SKIP,
 }
-ALL = DEFAULT | {"identity_oidc", "storage_local", SUBS} | PROVIDERS
+ALL = (
+    DEFAULT
+    | {"identity_oidc", "storage_local", SUBS, "notify_webhook", "presence_discord", "source_nntp"}
+    | PROVIDERS
+)
 NODE = "docker.io/library/node@sha256:315dfd2667ee8871f17e3ff68ceb3712a85c42f50356853103d1d341e7b5fb70"
 
 
@@ -42,14 +47,22 @@ class Runner:
         self.mount = root / "fixture"
         shutil.copytree(FIXTURES, self.mount)
         (self.mount / "media").mkdir()
-        self.secrets = []
-        for field in SHARED_FILES:
+        self.ipc = root / "ipc"
+        self.ipc.mkdir(mode=0o700)
+        self.peer = root / "peer"
+        self.peer.mkdir()
+        self.nzb = prepare(self.peer, self.mount)
+        receiver = "https://receiver.example.org/" + secrets.token_hex(12)
+        (self.mount / "receiver_url").write_text(receiver)
+        self.secrets = [receiver]
+        for field in (*SHARED_FILES, "news_user", "news_pass", "receiver_key"):
             value = secrets.token_hex(24)
             (self.mount / field).write_text(value + "\n")
             self.secrets.append(value)
         self.flags = ["--read-only", "--cap-drop=ALL", "--security-opt=no-new-privileges"]
         if os.getuid() == 0:
             os.chown(self.cache, 65532, 65532)
+            os.chown(self.ipc, 65532, 65532)
         elif self.engine == "podman":
             self.flags.append("--userns=keep-id:uid=65532,gid=65532")
         else:
@@ -68,7 +81,16 @@ class Runner:
     def start(self, default=False, offline=False):
         args = ["run", "-d", *self.flags, "-p", "127.0.0.1::50051"]
         if not default:
-            args.extend(["-v", f"{self.mount}:/fixture:ro", "-v", f"{self.cache}:/cache:rw"])
+            args.extend(
+                [
+                    "-v",
+                    f"{self.mount}:/fixture:ro",
+                    "-v",
+                    f"{self.cache}:/cache:rw",
+                    "-v",
+                    f"{self.ipc}:/ipc:ro",
+                ]
+            )
         if offline:
             args.extend(["--add-host", "raw.githubusercontent.com:127.0.0.1"])
         args.append(self.image)
@@ -102,6 +124,10 @@ class Runner:
             "container:" + self.cid,
             "-v",
             f"{self.mount}:/fixture:ro",
+            "-v",
+            f"{self.ipc}:/ipc:rw",
+            "-v",
+            f"{self.peer}:/peer:ro",
             NODE,
             "node",
             "/fixture/provider.mjs",
@@ -155,8 +181,13 @@ class Runner:
             assert self.rpc(plugin, "ValidateConfig").get("valid"), plugin
             assert self.health(plugin) == "HEALTH_STATE_HEALTHY", plugin
             assert self.request(f"/plugins/{plugin}/healthz")["state"] == "healthy", plugin
-        print("All 18 manifests and healthy ConnectRPC and HTTP probes passed", flush=True)
+        print("All 21 manifests and healthy ConnectRPC and HTTP probes passed", flush=True)
         exercise(self)
+        caps = self.rpc("presence_discord", "GetPresenceCapabilities", {}, "PresencePluginService")
+        assert caps["capabilities"]["boundProfileId"] == "cd3ebd75-f9da-47b6-a9f8-8d571df45b60"
+        caps = self.rpc("notify_webhook", "GetNotificationCapabilities", {}, "NotificationsPluginService")
+        assert "sync.conflict" in caps["capabilities"]["supportedEventTypes"]
+        exercise_news(self)
 
     def check_mapping(self):
         revision = self.rpc("mapping_ids", "GetDatasetRevision", {}, "MappingPluginService")
@@ -205,12 +236,12 @@ class Runner:
                     assert exc.code == 404, plugin
                 else:
                     raise AssertionError(f"unconfigured plugin mounted: {plugin}")
-            print("Stock configuration started with seven mounts and 11 omitted routes", flush=True)
+            print("Stock configuration started with seven mounts and 14 omitted routes", flush=True)
         with self.start():
             with self.providers():
                 self.conformance()
                 revision = self.playback()
-            for plugin in sorted(PROVIDERS | {SKIP, SUBS}):
+            for plugin in sorted(PROVIDERS | {SKIP, SUBS, "source_nntp", "presence_discord"}):
                 assert self.health(plugin) == "HEALTH_STATE_UNHEALTHY", plugin
                 try:
                     self.request(f"/plugins/{plugin}/healthz")

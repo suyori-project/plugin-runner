@@ -18,3 +18,5 @@ The samples in `samples/` come from the pinned provider tests. Each link describ
 The fixture server substitutes its loopback base path and a temporary credential for the reserved search-result host and placeholder key. It redirects each authenticated download to a static test document and rejects any credentials on the static request. The login, probe, supplemental list, pagination and file responses are test inputs. The production image excludes these fixtures.
 
 The mapping plugin independently downloads the public dataset revision pinned in [plugin-runner.yaml](plugin-runner.yaml). A second container reuses the cache with the feed address mapped to loopback.
+
+The container suite creates a disposable test authority, server certificate, credentials and two yEnc articles from a generated H.264/AAC clip. [The peer process](peers.mjs) serves NNTP over loopback TLS, verifies the configured username and password and handles STAT, BODY and QUIT. Its separate Unix socket checks the Discord handshake and responds to heartbeat frames. No account or external webhook is used by these fixtures.
