@@ -3,18 +3,19 @@
 import base64
 import json
 
+import metadata_rpc
+
 TRACKERS = {
     "simkl": ("ANIME", "37089"),
     "trakt": ("SHOW", "170689"),
     "mal": ("ANIME", "31646"),
 }
-METADATA = {
-    "tmdb": ("MOVIE", "11", 1977),
-    "tvdb": ("SHOW", "390647", 2020),
-}
+RULES = "ReleaseIntelligencePluginService"
+DEFAULT_PACKS = {"anime-quality", "movies-trash", "shows-trash", "tv-safe-compat"}
+OPTIONAL_PACKS = {"quality_balanced", "anime_preservation", "tv_safe_hdr"}
 INDEXERS = ("prowlarr", "torznab", "newznab")
 PROVIDERS = (
-    {"metadata_" + p for p in METADATA}
+    {"metadata_tmdb", "metadata_tvdb"}
     | {"library_" + p for p in TRACKERS}
     | {"indexer_" + p for p in INDEXERS}
 )
@@ -44,16 +45,6 @@ SHARED_FILES = (
     "mal_secret",
     "mal_access",
 )
-
-
-def lookup(runner):
-    for name, (kind, value, year) in METADATA.items():
-        body = {"externalId": {"domain": "MEDIA_DOMAIN_" + kind, "provider": name, "value": value}}
-        result = runner.rpc("metadata_" + name, "GetMediaMetadata", body, "MetadataPluginService")
-        record = result["metadata"]
-        assert any(x["provider"] == name and x["value"] == value for x in record["externalIds"]), name
-        assert record["releaseYear"] == year, name
-    print("TMDB movie and TVDB series metadata passed", flush=True)
 
 
 def lists(runner):
@@ -92,26 +83,85 @@ def releases(runner):
             assert (
                 file["contentType"] == "application/x-bittorrent" and payload == b"d4:infod4:name7:exampleee"
             )
-        rules(runner, media, candidate)
+        signals = runner.rpc(
+            "intel_rules", "AnalyzeCandidates", {"media": media, "candidates": [candidate]}, RULES
+        )
+        assert {"local-high-definition", "shows-trash"} <= {
+            s["metadata"]["pack_id"] for s in signals["signals"]
+        }
     print("Three ID searches, credential-free payloads and scoped rule signals passed", flush=True)
 
 
-def rules(runner, media, candidate):
-    service = "ReleaseIntelligencePluginService"
-    names = runner.rpc("intel_rules", "ListRulePacks", {}, service)["packs"]
-    assert {p["packId"] for p in names} == {
-        "local-high-definition",
-        "anime-quality",
-        "movies-trash",
-        "shows-trash",
-        "tv-safe-compat",
+def packs(runner):
+    items = runner.rpc("intel_rules", "ListRulePacks", {}, RULES)["packs"]
+    return {item["packId"]: item["revision"] for item in items}
+
+
+def rules(runner):
+    revisions = packs(runner)
+    assert revisions.keys() == DEFAULT_PACKS | OPTIONAL_PACKS | {"local-high-definition"}
+
+    def analyze(domain, candidates):
+        request = {"media": {"domain": "MEDIA_DOMAIN_" + domain}, "candidates": candidates}
+        result = runner.rpc("intel_rules", "AnalyzeCandidates", request, RULES)
+        matches = {}
+        for signal in result.get("signals", []):
+            meta = signal["metadata"]
+            pack = meta["pack_id"]
+            assert meta["pack_revision"] == revisions[pack]
+            if pack in OPTIONAL_PACKS:
+                key = (signal["candidateId"], pack, signal["signalKey"])
+                assert key not in matches
+                matches[key] = signal
+        return matches
+
+    video = analyze(
+        "SHOW",
+        [
+            {"candidateId": "p5", "title": "Series", "dolbyVisionProfile": "DOLBY_VISION_PROFILE_DV_ONLY"},
+            {
+                "candidateId": "p81",
+                "title": "Series.DV.P5",
+                "dolbyVisionProfile": "DOLBY_VISION_PROFILE_DV_HDR10",
+            },
+            {"candidateId": "unknown", "title": "Series.Dolby.Vision"},
+        ],
+    )
+    only = video.pop(("p5", "tv_safe_hdr", "tv_dv_only"))
+    fallback = video.pop(("p81", "tv_safe_hdr", "tv_dv_hdr10"))
+    assert only["scoreDeltaHint"] < 0 and only["badges"]
+    assert fallback["scoreDeltaHint"] == 14 and fallback["badges"]
+    assert not video
+
+    tracks = [
+        {
+            "candidateId": "dual",
+            "title": "Example",
+            "audioLanguages": ["ja", "en"],
+            "subtitleLanguages": ["en-GB"],
+            "revisionTag": "v2",
+        },
+        {
+            "candidateId": "swapped",
+            "title": "Example JPN Audio English Subs",
+            "audioLanguages": ["en"],
+            "subtitleLanguages": ["ja"],
+        },
+    ]
+    hints = {key: value["scoreDeltaHint"] for key, value in analyze("ANIME", tracks).items()}
+    assert hints == {
+        ("dual", "anime_preservation", "preservation_japanese"): 16,
+        ("dual", "anime_preservation", "preservation_english_subs"): 10,
+        ("dual", "anime_preservation", "preservation_dual"): 5,
+        ("dual", "anime_preservation", "preservation_revision"): 4,
+        ("dual", "quality_balanced", "quality_revision"): 8,
     }
-    req = {"media": media, "candidates": [candidate]}
-    signals = runner.rpc("intel_rules", "AnalyzeCandidates", req, service)["signals"]
-    assert {"local-high-definition", "shows-trash"} <= {s["metadata"]["pack_id"] for s in signals}
+    assert analyze("MOVIE", tracks).keys() == {("dual", "quality_balanced", "quality_revision")}
+    print("Dolby Vision base layers, typed languages, domain and rule revisions passed", flush=True)
 
 
 def exercise(runner):
-    lookup(runner)
+    metadata_rpc.exercise(runner)
     lists(runner)
     releases(runner)
+    rules(runner)

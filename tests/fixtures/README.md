@@ -6,8 +6,10 @@ The samples in `samples/` come from the pinned provider tests. Each link describ
 
 | Source | Use in the runner |
 | --- | --- |
-| [`tmdb-v3.json`](https://github.com/suyori-project/plugin-metadata-tmdb/blob/c982be9f899f20094ff28dc166c7cba3a8fc7384/tests/fixtures/README.md) | Configuration and movie 11 from the TMDB v3 examples. Other routes are omitted. |
-| [`series-18.json`](https://github.com/suyori-project/plugin-metadata-tvdb/blob/5734c66458c38a9606247fe2143e4d6b976bd357/tests/fixtures/README.md) | A published TVDB extended series response. |
+| [`anilist-airing.json`, `anilist-finished.json`](https://github.com/suyori-project/plugin-metadata-anilist/blob/e31af7e952f832997b6440fed4330d986959e99c/tests/fixtures/README.md) | Public AniList records with a next airing and a sparse historical schedule. |
+| [`tmdb-v3.json`](https://github.com/suyori-project/plugin-metadata-tmdb/blob/a8f7e57f5efe251391802b20e59bd2cec2e7847b/tests/fixtures/README.md) | Configuration, movie 11, series 1399 and season 1 from TMDB's v3 examples. |
+| [`series-18.json`, `series-301.json`, `episodes-241.json`](https://github.com/suyori-project/plugin-metadata-tvdb/blob/3fd533e7edc0ecbfb06e5c0c1747397fc32d9009/tests/fixtures/README.md) | Published TVDB extended series and episode records, including a next air date without an episode number. |
+| [`opensubtitles-search.json`](https://github.com/suyori-project/plugin-subtitles-opensubtitles/blob/8a40253dfd85515100be9c04174753db4e151d5a/tests/fixtures/README.md) | Six OpenSubtitles search rows with language, trust and download counts from the published OpenAPI example. |
 | [`anime.json`, `activities.json`](https://github.com/suyori-project/plugin-library-simkl/blob/e7e7508c330c762d9001e0fc8fe4466a9781732d/tests/fixtures/README.md) | Simkl's activity and anime examples. |
 | [`watched-shows.json`](https://github.com/suyori-project/plugin-library-trakt/blob/826a163b0c683d5c2eb9cf1b7fc9b8fe353ce0d7/tests/fixtures/README.md) | The published Trakt watch history projection with explicit episode progress. |
 | [`list.json`](https://github.com/suyori-project/plugin-library-mal/blob/f489b26cbada056bf84457dd06e05427146e6394/tests/fixtures/README.md) | The first row of the MyAnimeList example and an empty paging object for a single page. |
@@ -15,7 +17,9 @@ The samples in `samples/` come from the pinned provider tests. Each link describ
 | [`torznab-tvsearch.xml`, `torznab-caps.xml`](https://github.com/suyori-project/plugin-indexer-torznab/blob/00aa23f4d73cbccacc84c36cf3c2ef8c581579f9/tests/fixtures/README.md) | Torznab capabilities and show search. |
 | [`newznab-tvsearch.xml`, `newznab-caps.xml`](https://github.com/suyori-project/plugin-indexer-newznab/blob/27ae22a28e9b7b42b03445210f55919398f89239/tests/fixtures/README.md) | Newznab capabilities and show search. |
 
-The fixture server substitutes its loopback base path and a temporary credential for the reserved search-result host and placeholder key. It redirects each authenticated download to a static test document and rejects any credentials on the static request. The login, probe, supplemental list, pagination and file responses are test inputs. The production image excludes these fixtures.
+The fixture server replays stored dates independently of today's date. It builds TMDB's season 8 response from the season summary and finale, and adds a synthetic scheduled episode for series 40000. It splits TVDB episodes and subtitle rows across pages, repeating one subtitle file to check deduplication. The hash and format variants, login, probe, quota and file responses are test inputs.
+
+The server substitutes its loopback base path and a temporary credential for the reserved search-result host and placeholder key. It redirects each authenticated release download to a static test document and rejects any credentials on the static request. The production image excludes these fixtures.
 
 The mapping plugin independently downloads the public dataset revision pinned in [plugin-runner.yaml](plugin-runner.yaml). A second container reuses the cache with the feed address mapped to loopback.
 

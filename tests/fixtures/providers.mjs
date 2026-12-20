@@ -1,21 +1,64 @@
 // Generated test credentials live exclusively in the read-only fixture mount.
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 
 const read = file => readFileSync(new URL("./samples/" + file, import.meta.url), "utf8");
 const sample = file => JSON.parse(read(file));
 const tmdb = sample("tmdb-v3.json");
+const show = tmdb["tv/{series_id}"];
+const series = sample("episodes-241.json");
+const anime = new Map(["airing", "finished"].map(name => {
+  const { data: { Media } } = sample("anilist-" + name + ".json");
+  return [Media.id, Media];
+}));
 const stamp = "2026-07-03T09:00:00Z";
+
+async function graphql(req, res, send) {
+  if (req.method !== "POST") return send(405, {});
+  let body = "";
+  for await (const chunk of req) body += chunk;
+  if (existsSync("/fixture/anilist-limited")) {
+    res.setHeader("Retry-After", "35");
+    return send(429, { errors: [{ message: "quota exceeded" }] });
+  }
+  const { query, variables } = JSON.parse(body);
+  const fields = query.replace(/\s+/g, " ");
+  if (fields.includes("__typename")) return send(200, { data: { __typename: "Query" } });
+  if (!fields.includes("type: ANIME")) return send(400, {});
+  if (fields.includes("AnimeEpisodes")) {
+    if (variables.page !== 1 || variables.perPage !== 50 ||
+        !fields.includes("airingSchedule(page: $page, perPage: $perPage)") ||
+        !fields.includes("nodes { episode airingAt }") ||
+        !fields.includes("streamingEpisodes { title thumbnail }")) return send(400, {});
+  } else if (!fields.includes("nextAiringEpisode { episode airingAt }") ||
+             !fields.includes("bannerImage")) return send(400, {});
+  if (fields.includes("BatchAnimeById")) {
+    const media = variables.ids.map(id => anime.get(id));
+    return send(200, { data: { Page: { media } } });
+  }
+  return send(200, { data: { Media: anime.get(variables.id) ?? null } });
+}
 
 export async function providers(req, res, origin, secret, send) {
   const { pathname: path, searchParams: q, search } = new URL(req.url, origin);
   const bearer = key => req.headers.authorization === "Bearer " + secret(key);
   const reject = () => send(403, {});
   const queryIs = values => Object.entries(values).every(([k, v]) => q.get(k) === v);
+  if (path === "/graphql") return graphql(req, res, send);
   if (path.startsWith("/3/")) {
     if (!queryIs({ api_key: secret("tmdb_key") }) || req.headers.authorization) return reject();
     if (path === "/3/configuration") return send(200, tmdb.configuration);
-    if (path === "/3/movie/11" && q.get("language") === "en-US") {
-      return send(200, tmdb["movie/{movie_id}"]);
+    if (q.get("language") !== "en-US") return send(400, {});
+    if (path === "/3/movie/11") return send(200, tmdb["movie/{movie_id}"]);
+    if (path === "/3/tv/1399") return send(200, show);
+    if (path === "/3/tv/1399/season/1") return send(200, tmdb["tv/{series_id}/season/{season_number}"]);
+    if (path === "/3/tv/1399/season/8") {
+      return send(200, { ...show.seasons[1], episodes: [show.last_episode_to_air] });
+    }
+    if (path === "/3/tv/40000") {
+      return send(200, {
+        id: 40000, status: "Returning Series", seasons: [{ season_number: 2 }],
+        next_episode_to_air: { show_id: 40000, season_number: 2, episode_number: 1, air_date: "2036-02-29" },
+      });
     }
   }
   if (path.startsWith("/v4/")) {
@@ -28,8 +71,21 @@ export async function providers(req, res, origin, secret, send) {
     }
     if (!bearer("tvdb_token")) return reject();
     if (path === "/v4/languages") return send(200, { status: "success", data: [{ id: "eng" }] });
-    if (path === "/v4/series/390647/extended" && queryIs({ meta: "translations", short: "false" })) {
-      return send(200, sample("series-18.json"));
+    if (queryIs({ meta: "translations", short: "false" })) {
+      if (path === "/v4/series/390647/extended") return send(200, sample("series-18.json"));
+      if (path === "/v4/series/400879/extended") return send(200, sample("series-301.json"));
+    }
+    if (path === "/v4/series/70369/episodes/default" && queryIs({ season: "1" })) {
+      const page = q.get("page");
+      if (page !== "0" && page !== "1") return send(400, {});
+      return send(200, {
+        status: "success",
+        data: {
+          series: { id: series.id, originalLanguage: series.originalLanguage },
+          episodes: [series.episodes[Number(page)]],
+        },
+        links: { next: page === "0" ? "https://example.invalid/next" : null, page_size: 1 },
+      });
     }
   }
 
