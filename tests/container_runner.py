@@ -14,6 +14,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+import capabilities_rpc
 import metadata_rpc
 import provider_rpc
 from identity_rpc import Identity
@@ -211,11 +212,8 @@ class Runner:
             assert self.health(plugin) == "HEALTH_STATE_HEALTHY", plugin
             assert self.request(f"/plugins/{plugin}/healthz")["state"] == "healthy", plugin
         print("All 21 manifests and healthy ConnectRPC and HTTP probes passed", flush=True)
+        capabilities_rpc.exercise(self, ALL)
         provider_rpc.exercise(self)
-        caps = self.rpc("presence_discord", "GetPresenceCapabilities", {}, "PresencePluginService")
-        assert caps["capabilities"]["boundProfileId"] == "cd3ebd75-f9da-47b6-a9f8-8d571df45b60"
-        caps = self.rpc("notify_webhook", "GetNotificationCapabilities", {}, "NotificationsPluginService")
-        assert "sync.conflict" in caps["capabilities"]["supportedEventTypes"]
         exercise_news(self)
 
     def check_mapping(self):
